@@ -27,6 +27,7 @@ async function updateRoles() {
       console.log(`Updating role for ${user.email} to 'hod'...`);
       const updatedMetadata = { ...user.user_metadata, role: 'hod' };
       const { error: updateError } = await supabase.auth.admin.updateUserById(user.id, {
+        app_metadata: { ...user.app_metadata, role: 'hod' },
         user_metadata: updatedMetadata
       });
       if (updateError) {

@@ -60,6 +60,7 @@ async function createStaffAccounts() {
         email: staff.email,
         password: DEFAULT_PASSWORD,
         email_confirm: true,
+        app_metadata: { role: 'staff' },
         user_metadata: {
           role: 'staff',
           staff_id: staff.id,

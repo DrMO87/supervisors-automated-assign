@@ -65,6 +65,7 @@ async function createControlAccounts() {
         email: account.email,
         password: DEFAULT_PASSWORD,
         email_confirm: true,
+        app_metadata: { role: 'control' },
         user_metadata: {
           role: 'control',
           name: account.name,

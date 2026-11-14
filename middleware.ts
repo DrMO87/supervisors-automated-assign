@@ -21,20 +21,16 @@ export async function middleware(req: NextRequest) {
       data: { session },
     } = await supabase.auth.getSession();
 
-    const isGenericStaff = session?.user?.email === 'staff@horus.edu.eg';
-    const isIndividualStaff = session?.user?.user_metadata?.role === 'staff';
-    const userMetadata = session?.user?.user_metadata || {};
-    const isStaffAccount = session?.user?.email === 'staff@horus.edu.eg' || userMetadata.role === 'staff';
-    const isAdminReportsAccount = userMetadata.role === 'admin_reports';
-    const isControlAccount = userMetadata.role === 'control';
-    const isHodAccount = userMetadata.role === 'hod';
-
-    console.log('--- MIDDLEWARE DEBUG ---');
-    console.log('Path:', req.nextUrl.pathname);
-    console.log('User Email:', session?.user?.email);
-    console.log('User Metadata:', userMetadata);
-    console.log('isHodAccount:', isHodAccount);
-    console.log('isStaffAccount:', isStaffAccount);
+    // app_metadata can only be written with the service role, so it is the
+    // trusted source for the role. user_metadata is editable by the signed-in
+    // user and is only a fallback for accounts not yet migrated
+    // (see supabase/migrations/031_move_roles_to_app_metadata.sql).
+    const role: string | undefined =
+      session?.user?.app_metadata?.role ?? session?.user?.user_metadata?.role;
+    const isStaffAccount = session?.user?.email === 'staff@horus.edu.eg' || role === 'staff';
+    const isAdminReportsAccount = role === 'admin_reports';
+    const isControlAccount = role === 'control';
+    const isHodAccount = role === 'hod';
 
     // Allow public assets, service worker cleanups, and presence heartbeat to pass directly
     const isPublicAsset = 

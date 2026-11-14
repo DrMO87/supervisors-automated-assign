@@ -24,6 +24,7 @@ async function createHODs() {
       email: hod.email,
       password: 'Horus@2026',
       email_confirm: true,
+      app_metadata: { role: 'hod' },
       user_metadata: {
         role: 'hod',
         name: hod.name
@@ -40,6 +41,7 @@ async function createHODs() {
         
         if (user) {
            await supabase.auth.admin.updateUserById(user.id, {
+             app_metadata: { ...user.app_metadata, role: 'hod' },
              user_metadata: { ...user.user_metadata, role: 'hod', name: hod.name }
            });
            console.log(`Updated Auth Account role to 'hod' for ${hod.email}`);

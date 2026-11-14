@@ -17,6 +17,7 @@ async function createAdmin() {
     email: email,
     password: password,
     email_confirm: true,
+    app_metadata: { role: 'admin_reports' },
     user_metadata: {
       role: 'admin_reports',
       name: 'Reports Administrator'

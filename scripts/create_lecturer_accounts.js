@@ -44,6 +44,7 @@ async function createAccounts() {
         email: member.email,
         password: 'Horus2026!',
         email_confirm: true,
+        app_metadata: { role: 'staff' },
         user_metadata: {
           role: 'staff',
           staff_id: member.id, // Store staff ID for easy matching later
@@ -60,6 +61,7 @@ async function createAccounts() {
           const existingUser = usersData.users.find(u => u.email === member.email);
           if (existingUser) {
              await supabase.auth.admin.updateUserById(existingUser.id, {
+               app_metadata: { role: 'staff' },
                user_metadata: { role: 'staff', staff_id: member.id, name: member.name }
              });
              console.log(`  -> Metadata updated.`);
