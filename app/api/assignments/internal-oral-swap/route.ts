@@ -1,3 +1,4 @@
+import { isSuperAdminEmail } from '@/lib/config/super-admins';
 import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
@@ -17,7 +18,7 @@ export async function POST(req: Request) {
   }
 
   // Allow Super Admin or specific HOD emails
-  const isSuperAdmin = email === 'melkhodary@horus.edu.eg';
+  const isSuperAdmin = isSuperAdminEmail(email);
   const isHOD = HOD_EMAILS.includes(email);
 
   if (!isSuperAdmin && !isHOD) {

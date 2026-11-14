@@ -1,3 +1,4 @@
+import { isSuperAdminEmail } from '@/lib/config/super-admins';
 import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
@@ -15,7 +16,7 @@ export async function POST(req: Request) {
 const supabaseAuth = createRouteHandlerClient({ cookies });
     const { data: { session } } = await supabaseAuth.auth.getSession();
     const email = session?.user?.email?.toLowerCase();
-    if (!session || email !== 'melkhodary@horus.edu.eg') {
+    if (!session || !isSuperAdminEmail(email)) {
       return NextResponse.json({ error: 'Unauthorized Access. Super Administrators only.' }, { status: 403 });
     }
 

@@ -1,220 +1,107 @@
 # Faculty Exam Supervision & Proctoring System (ESMS) - Project Summary
 
-## ✅ Project Status: Foundation Complete
+**Last updated**: November 2026
 
-The core foundation of the ESMS application has been successfully implemented with all essential infrastructure, database schema, business logic, and UI framework in place.
+ESMS schedules exam supervisors (invigilators, head supervisors, reserves) for a faculty's exam sessions. An administrator loads staff, rooms and exams, runs an automatic assignment that distributes the workload fairly, adjusts the result by hand, and publishes schedules to staff.
 
-## 🎯 What Has Been Built
+## Stack
 
-### 1. **Complete Project Infrastructure**
-- ✅ Next.js 15 with App Router and TypeScript
-- ✅ Tailwind CSS for styling with custom component classes
-- ✅ Supabase integration for database and authentication
-- ✅ Zustand for state management
-- ✅ React Query for data fetching
-- ✅ All required dependencies installed and configured
+- Next.js 15 (App Router) with TypeScript and Tailwind CSS
+- Supabase for the database and authentication
+- Zustand and React Query for client state and data fetching
+- Vitest for unit tests
 
-### 2. **Database Schema (Supabase)**
-- ✅ `staff` table - Faculty members with scores and availability
-- ✅ `rooms` table - Exam halls with capacity constraints
-- ✅ `exam_sessions` table - Scheduled exams with all details
-- ✅ `assignments` table - Staff-to-exam mappings with roles
-- ✅ `system_settings` table - Configuration storage
-- ✅ `audit_log` table - Change tracking
-- ✅ Row Level Security (RLS) policies
-- ✅ Database triggers for automatic timestamp updates
-- ✅ Default system settings (staffing ratios, working hours, constraints)
+## Who uses it
 
-### 3. **Core Business Logic**
-- ✅ **Auto-Assignment Algorithm** (`lib/algorithms/auto-assignment.ts`)
-  - Score-based fair distribution
-  - Staffing ratio calculations (1-9, 10-30, 31-50, 51-60, 61+ students)
-  - Constraint validation (double booking, consecutive shifts, part-time restrictions)
-  - Priority-based staff selection (Ch > D > TA)
-  - Score updates (+2 for Head Supervisor, +1 for Assistant)
+`middleware.ts` reads the account role and locks each role into its own area.
 
-### 4. **User Interface**
-- ✅ **Home Page** - Landing page with navigation cards
-- ✅ **Dashboard** - Weekly schedule grid view
-  - Week navigation (previous/next/today)
-  - 7-day calendar grid with Period 1 & 2
-  - Exam session cards with assignments
-  - Auto-assign button
-- ✅ **Staff Management** - Faculty member management
-  - Staff table with all details
-  - Score reset functionality
-  - Import/Export placeholders
-- ✅ **Room Management** - Placeholder page
-- ✅ **Exam Sessions** - Placeholder page
-- ✅ **Reports** - Report generation interface
-- ✅ **Settings** - System configuration display
+| Role | Area | Purpose |
+|---|---|---|
+| Administrator (no role) | `/`, `/dashboard`, `/staff`, `/rooms`, `/exams`, `/assignments`, `/reports`, `/settings`, `/swaps`, `/analytics` | Full scheduling |
+| `staff` | `/staff-portal` | Own schedule and swap requests |
+| `hod` | `/hod-portal` | Head of department view |
+| `control` | `/control-portal` | Exam control view |
+| `admin_reports` | `/admin-reports` | Reports only |
 
-### 5. **Reusable Components**
-- ✅ Navigation component with active state
-- ✅ Page header component
-- ✅ Weekly schedule grid
-- ✅ Week navigator
-- ✅ Exam session card
-- ✅ Staff table
-- ✅ Auto-assign button
+Roles are stored in the account's `app_metadata` (see migration 031). Privileged API routes are further limited to the super administrators listed in `SUPER_ADMIN_EMAILS` (`lib/config/super-admins.ts`).
 
-### 6. **Type Safety**
-- ✅ Complete TypeScript type definitions
-- ✅ Database types matching Supabase schema
-- ✅ Form data types
-- ✅ Algorithm result types
-- ✅ Extended types with relations
+## What is built
 
-### 7. **Utilities & Helpers**
-- ✅ Date manipulation functions
-- ✅ Class name utility (cn)
-- ✅ Supabase client configuration
-- ✅ Zustand store for scheduling state
+### Data management
+- Staff, rooms and exam sessions: tables, forms, bulk edit and CSV import
+- Exam periods that group sessions, with activation and per-period backups
+- Settings: staffing ratios, date-specific ratio overrides, calendar rules and scheduling constraints
 
-## 📋 What Still Needs to Be Implemented
+### Scheduling
+- Auto-assignment engine in `lib/algorithms/auto-assignment.ts`: availability rules, score-based fairness, staffing ratios, building and medical restrictions, weekly day caps, workload equalisation and reserve allocation
+- Weekly dashboard grid with drag-and-drop adjustment, bulk replace, free-invigilator assignment and running-staff handling
+- Schedule health and fairness reports, conflict detection
+- Swap requests from the staff portal with administrator approval, and internal oral-exam swaps
+- Snapshots with undo, weekly backups and restore, and an audit log
 
-### Phase 2: Data Management (Next Priority)
-1. **Staff Management CRUD**
-   - [ ] Add staff modal/form
-   - [ ] Edit staff functionality
-   - [ ] Delete staff with confirmation
-   - [ ] CSV import for bulk staff addition
-   - [ ] CSV export for staff data
+### Output
+- Reports and PDF generation (`lib/utils/report-generators.ts`)
+- Schedule emails through Resend, SMTP or the local Outlook app (`app/api/send-schedule`)
+- Online-user presence tracking
 
-2. **Room Management**
-   - [ ] Room table component
-   - [ ] Add/Edit/Delete room functionality
-   - [ ] Room capacity validation
-   - [ ] Building and floor organization
+## API routes (`app/api`)
 
-3. **Exam Session Management**
-   - [ ] Exam session form
-   - [ ] CSV import for bulk exam creation
-   - [ ] Room assignment with capacity check
-   - [ ] Session duplication feature
-   - [ ] Date range filtering
+| Area | Routes |
+|---|---|
+| Assignments | `auto-assign`, `assign-free-invigilators`, `bulk-replace`, `reset-week`, `approve-swap`, `internal-oral-swap` |
+| Exam periods | `exam-periods`, `activate`, `bundle-existing` |
+| Backups and history | `backup/create`, `backup/restore`, `backup/weekly`, `history/snapshot`, `history/undo` |
+| Other | `send-schedule`, `audit-logs`, `presence/heartbeat`, `admin/recalculate-scores`, `auth/signout` |
 
-### Phase 3: Auto-Assignment Implementation
-1. **API Endpoints**
-   - [ ] `/api/assignments/auto-assign` - Trigger auto-assignment
-   - [ ] `/api/assignments/validate` - Check constraints
-   - [ ] `/api/staff/update-scores` - Update staff scores
+## Database (Supabase)
 
-2. **Assignment Features**
-   - [ ] Batch assignment for date ranges
-   - [ ] Constraint violation reporting
-   - [ ] Assignment preview before commit
-   - [ ] Rollback functionality
+Tables: `staff`, `rooms`, `exam_sessions`, `assignments`, `system_settings`, `audit_log`, `swap_requests`, `period_free_staff`, `exam_periods`, `exam_period_backups`.
 
-### Phase 4: Advanced Features
-1. **Drag-and-Drop**
-   - [ ] Implement @dnd-kit for manual assignment
-   - [ ] Real-time constraint validation during drag
-   - [ ] Visual feedback for valid/invalid drops
-   - [ ] Manual override confirmation
+Migrations live in `supabase/migrations` and are applied by hand in the Supabase SQL editor. Migration 032 requires a signed-in user for all table access; run `node scripts/check_service_key.js` before applying it.
 
-2. **Locking Mechanism**
-   - [ ] Week-level locking
-   - [ ] Session-level locking
-   - [ ] Admin unlock capability
-   - [ ] Lock status indicators
-
-### Phase 5: Reporting
-1. **PDF Generation**
-   - [ ] Individual staff schedules
-   - [ ] Daily hall supervision sheets
-   - [ ] Weekly overview reports
-
-2. **Data Export**
-   - [ ] Workload statistics CSV
-   - [ ] Score distribution analysis
-   - [ ] Assignment history export
-
-### Phase 6: Polish & Production
-1. **Authentication**
-   - [ ] Supabase Auth integration
-   - [ ] Role-based access control
-   - [ ] User profile management
-
-2. **Testing**
-   - [ ] Unit tests for algorithm
-   - [ ] Integration tests for API
-   - [ ] E2E tests for critical flows
-
-3. **Deployment**
-   - [ ] Vercel deployment configuration
-   - [ ] Environment variable setup
-   - [ ] Production database migration
-
-## 🚀 How to Get Started
-
-1. **Review the Setup Guide**: See `SETUP_GUIDE.md` for detailed installation instructions
-2. **Set up Supabase**: Create a project and run the migrations
-3. **Configure Environment**: Update `.env.local` with your Supabase credentials
-4. **Run the Development Server**: `npm run dev`
-5. **Access the Application**: Open http://localhost:3000
-
-## 📁 Project Structure
+## Project structure
 
 ```
-├── app/                          # Next.js pages
-│   ├── dashboard/               # Weekly schedule dashboard
-│   ├── staff/                   # Staff management
-│   ├── rooms/                   # Room management
-│   ├── exams/                   # Exam sessions
-│   ├── reports/                 # Reports and exports
-│   └── settings/                # System settings
-├── components/                   # React components
-│   ├── layout/                  # Navigation, headers
-│   ├── dashboard/               # Dashboard components
-│   └── staff/                   # Staff components
-├── lib/                         # Business logic
-│   ├── algorithms/              # Auto-assignment algorithm
-│   ├── stores/                  # Zustand state management
-│   ├── supabase/                # Database client
-│   └── utils/                   # Helper functions
-├── types/                       # TypeScript definitions
-└── supabase/                    # Database migrations
-    └── migrations/              # SQL files
+├── app/                 # Pages, portals and API routes
+├── components/          # React components by area (dashboard, staff, exams, rooms, reports, settings...)
+├── lib/
+│   ├── algorithms/      # Auto-assignment engine and its tests
+│   ├── config/          # Super administrators, HOD accounts
+│   ├── hooks/           # Exam period context, presence
+│   ├── stores/          # Zustand scheduling store
+│   ├── supabase/        # Database clients
+│   └── utils/           # Reports, conflicts, snapshots, audit, CSV helpers
+├── scripts/             # Account creation and maintenance scripts
+├── supabase/migrations/ # SQL migrations
+└── types/               # TypeScript definitions
 ```
 
-## 🔑 Key Files to Understand
+## Commands
 
-1. **`lib/algorithms/auto-assignment.ts`** - Core assignment logic
-2. **`types/database.types.ts`** - All TypeScript types
-3. **`supabase/migrations/001_initial_schema.sql`** - Database structure
-4. **`lib/stores/scheduling-store.ts`** - Global state management
-5. **`components/dashboard/weekly-schedule-grid.tsx`** - Main dashboard view
+| Command | Purpose |
+|---|---|
+| `npm run dev` | Start the development server |
+| `npm run build` | Production build |
+| `npm run type-check` | TypeScript check |
+| `npm test` | Unit tests |
 
-## 📊 Build Status
+## Server environment variables
 
-- ✅ TypeScript compilation: **PASSING**
-- ✅ Production build: **SUCCESSFUL**
-- ✅ ESLint: **1 warning** (non-critical)
-- ✅ Dependencies: **Installed**
+| Variable | Purpose |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase project and public key |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server key used by API routes |
+| `SUPER_ADMIN_EMAILS` | Comma-separated administrators for privileged routes |
+| `EMAIL_DRIVER`, `RESEND_API_KEY`, `SMTP_*` | Schedule email delivery |
+| `ACCOUNT_DEFAULT_PASSWORD` | Initial password, required by the account creation scripts |
 
-## 🎓 Next Steps for Development
+## Known gaps
 
-1. Implement staff CRUD operations
-2. Build room management interface
-3. Create exam session forms
-4. Implement auto-assignment API endpoint
-5. Add drag-and-drop functionality
-6. Generate PDF reports
-7. Add authentication
-8. Deploy to production
+- An account with no role is treated as a full administrator.
+- Any signed-in user can still write to the tables directly; per-role database policies are not in place.
+- Test coverage is limited to a few pure functions of the scheduler.
+- `lib/algorithms/auto-assignment.ts` is a single file of about 2,600 lines.
+- About 30 one-off maintenance scripts sit in the repository root.
+- `supabase/migrations` has duplicate numbers (two 005, two 018).
 
-## 📝 Notes
-
-- The application is built with scalability in mind
-- All business rules are enforced at the algorithm level
-- Database constraints provide additional validation
-- The UI is responsive and accessible
-- Code is well-typed and documented
-
----
-
-**Created**: January 2026  
-**Status**: Foundation Complete - Ready for Feature Development  
-**Next Milestone**: Complete Data Management (Phase 2)
-
+See `SETUP_GUIDE.md` and `DEVELOPER_GUIDE.md` for installation and development details.

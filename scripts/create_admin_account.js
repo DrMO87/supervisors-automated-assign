@@ -1,3 +1,10 @@
+// The initial password is supplied at run time so it is never stored in the repo:
+//   $env:ACCOUNT_DEFAULT_PASSWORD="..."; node <this script>
+const ACCOUNT_DEFAULT_PASSWORD = process.env.ACCOUNT_DEFAULT_PASSWORD;
+if (!ACCOUNT_DEFAULT_PASSWORD || ACCOUNT_DEFAULT_PASSWORD.length < 10) {
+  console.error('Set ACCOUNT_DEFAULT_PASSWORD (at least 10 characters) before running this script.');
+  process.exit(1);
+}
 require('dotenv').config({ path: '.env.local' });
 const { createClient } = require('@supabase/supabase-js');
 
@@ -9,7 +16,7 @@ const supabase = createClient(
 
 async function createAdmin() {
   const email = 'admin@horus.edu.eg';
-  const password = 'HorusAdmin2026!';
+  const password = ACCOUNT_DEFAULT_PASSWORD;
   
   console.log(`Creating account for ${email}...`);
   
