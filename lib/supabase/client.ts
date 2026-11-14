@@ -88,9 +88,23 @@ export const supabase = globalForSupabase.__supabaseInstance || new Proxy({} as 
 
 // Server-side Supabase client for admin operations (Strictly server-only; NEVER instantiated on the browser)
 if (typeof window === 'undefined') {
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  const isServiceRoleJwt = serviceRoleKey && !serviceRoleKey.startsWith('sb_secret_') && serviceRoleKey.length > 30;
-  const effectiveKey: string = (isServiceRoleJwt && serviceRoleKey ? serviceRoleKey : SUPABASE_ANON_KEY);
+  // Accepts both the legacy service_role JWT and the newer sb_secret_ key.
+  // A publishable/anon key here is a misconfiguration: it does not bypass RLS.
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  const hasServiceKey =
+    !!serviceRoleKey &&
+    serviceRoleKey.length > 30 &&
+    !serviceRoleKey.startsWith('sb_publishable_') &&
+    serviceRoleKey !== SUPABASE_ANON_KEY;
+  const effectiveKey: string = hasServiceKey && serviceRoleKey ? serviceRoleKey : SUPABASE_ANON_KEY;
+
+  if (!hasServiceKey && !globalForSupabase.__supabaseAdminInstance) {
+    console.error(
+      '[Supabase] SUPABASE_SERVICE_ROLE_KEY is missing or is a publishable key. ' +
+      'Server routes are falling back to the public key and will be blocked by row level security. ' +
+      'Run `node scripts/check_service_key.js` to verify the key.'
+    );
+  }
 
   if (!globalForSupabase.__supabaseAdminInstance && isValidSupabaseUrl(SUPABASE_URL) && isValidSupabaseKey(effectiveKey)) {
     globalForSupabase.__supabaseAdminInstance = createClient(

@@ -69,6 +69,27 @@ export function ExamPeriodProvider({ children }: { children: React.ReactNode }) 
     fetchPeriods();
   }, [fetchPeriods]);
 
+  // The provider mounts on the login page, where the fetch returns nothing
+  // because the tables require a signed-in user. Refetch once the user logs in.
+  useEffect(() => {
+    let hadSession = false;
+    try {
+      const { data } = supabase.auth.onAuthStateChange((event, session) => {
+        if (event === 'INITIAL_SESSION') {
+          hadSession = !!session;
+        } else if (event === 'SIGNED_IN') {
+          if (!hadSession) fetchPeriods();
+          hadSession = true;
+        } else if (event === 'SIGNED_OUT') {
+          hadSession = false;
+        }
+      });
+      return () => data.subscription.unsubscribe();
+    } catch {
+      // Supabase is not configured; nothing to subscribe to.
+    }
+  }, [fetchPeriods]);
+
   const activatePeriod = async (periodId: string): Promise<boolean> => {
     try {
       setIsLoading(true);
