@@ -63,7 +63,7 @@ export function Navigation() {
         <div className="flex items-center gap-2">
           <div className="w-8 h-8 relative">
             <Image
-              src="/images/logo-session-master-transparent.png"
+              src="/images/session-master-mark.png"
               alt="Session Master Logo"
               fill
               className="object-contain"
@@ -98,9 +98,9 @@ export function Navigation() {
       {/* Logo */}
       <div className="px-6 py-6 border-b border-white/10">
         <Link href="/" className="block group">
-          <div className="relative w-full aspect-[1024/558] group-hover:scale-[1.03] transition-transform duration-300">
+          <div className="relative w-full aspect-[1200/640] group-hover:scale-[1.03] transition-transform duration-300">
             <Image
-              src="/images/logo-session-master-transparent.png"
+              src="/images/session-master-logo-white.png"
               alt="Session Master Logo"
               fill
               className="object-contain"

@@ -44,7 +44,7 @@ export default function LoginPage() {
       <div className="flex flex-col items-center mb-8">
         <div className="relative w-48 h-24 mb-4">
           <Image
-            src="/images/logo-session-master.png"
+            src="/images/session-master-logo-navy.png"
             alt="Session Master Logo"
             fill
             className="object-contain"

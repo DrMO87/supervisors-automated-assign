@@ -345,7 +345,7 @@ export default function AdminReportsPage() {
       <header className="bg-slate-900 text-white px-8 py-5 flex items-center justify-between shadow-md z-10 sticky top-0">
         <div className="flex items-center gap-4">
           <div className="w-32 h-10 relative">
-            <Image src="/images/logo-session-master-transparent.png" alt="Logo" fill className="object-contain" />
+            <Image src="/images/session-master-logo-white.png" alt="Logo" fill className="object-contain" />
           </div>
           <div className="h-6 w-px bg-slate-700 mx-2"></div>
           <div>

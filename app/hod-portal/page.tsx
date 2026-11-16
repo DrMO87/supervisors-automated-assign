@@ -169,7 +169,7 @@ export default function HODPortalPage() {
             <div className="absolute top-0 left-0 w-full h-full bg-[url('/images/pattern.svg')] opacity-10"></div>
             <div className="relative z-10 flex flex-col items-center">
               <div className="w-24 h-12 relative mb-4">
-                <Image src="/images/logo-session-master-transparent.png" alt="Logo" fill className="object-contain" />
+                <Image src="/images/session-master-logo-white.png" alt="Logo" fill className="object-contain" />
               </div>
               <h1 className="text-3xl font-bold text-white mb-2">Head of Department Portal</h1>
               <p className="text-amber-100 text-sm">Manage Oral Exams and Internal Swaps</p>

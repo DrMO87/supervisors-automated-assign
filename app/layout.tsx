@@ -19,6 +19,14 @@ export const metadata: Metadata = {
   title: 'Session Master — Exam Supervision Management System | Horus University-Egypt',
   description: 'Session Master: Exam Supervision & Proctoring Management System for Horus University-Egypt. Designed & Executed by Prof. Mahmoud Elkhoudary.',
   manifest: '/manifest.json',
+  // Icons live under /images/ because middleware lets that path through without a login.
+  icons: {
+    icon: [
+      { url: '/images/favicon-32.png', sizes: '32x32', type: 'image/png' },
+      { url: '/images/icon-192.png', sizes: '192x192', type: 'image/png' },
+    ],
+    apple: '/images/apple-touch-icon.png',
+  },
 };
 
 export const viewport: import('next').Viewport = {
