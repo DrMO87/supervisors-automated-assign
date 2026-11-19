@@ -1,0 +1,168 @@
+<template>
+  <style>
+      @font-face { font-family: "Cairo"; font-weight: 700; src: url("assets/fonts/cairo-arabic-700.woff2") format("woff2"); unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFF, U+200C-200E, U+0660-0669; }
+      @font-face { font-family: "Cairo"; font-weight: 700; src: url("assets/fonts/cairo-latin-700.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2010-2027, U+00D7, U+2190-2193, U+2264; }
+    #root { position: absolute; inset: 0; font-family: "Cairo", sans-serif; direction: rtl; }
+    .navy { position: absolute; inset: 0; background: #002147; }
+    .lab { position: absolute; right: 120px; top: 110px; }
+    .lab .in { background: #002147; color: #fff; border-right: 8px solid #FFB81C; padding: 10px 30px 16px 34px; font-size: 36px; font-weight: 700; white-space: nowrap; }
+    #hook-t { position: absolute; right: 160px; top: 360px; color: #FFB81C; font-size: 210px; font-weight: 700; line-height: 1.1; }
+    .chip { position: absolute; }
+    .chip .in { background: #fff; color: #002147; border: 3px solid #002147; border-right: 10px solid #FFB81C; padding: 8px 26px 14px; font-size: 42px; font-weight: 700; white-space: nowrap; box-shadow: 0 10px 0 rgba(0,21,48,0.85); }
+    #shade { position: absolute; inset: 0; background: #001530; opacity: 0; }
+    #met { position: absolute; right: 120px; top: 110px; display: flex; flex-direction: row; gap: 0; }
+    #met .m { background: #002147; color: #fff; padding: 14px 40px 22px; border-right: 8px solid #FFB81C; margin-left: 18px; }
+    #met .m b { display: block; font-size: 96px; line-height: 1.05; color: #FFB81C; }
+    #met .m span { font-size: 34px; }
+    #turn-logo { position: absolute; left: 150px; top: 250px; width: 760px; height: auto; }
+    #turn-a { position: absolute; right: 160px; top: 330px; color: #fff; font-size: 120px; font-weight: 700; line-height: 1.15; }
+    #turn-rule { position: absolute; right: 160px; top: 520px; width: 520px; height: 8px; background: #FFB81C; }
+    #turn-b { position: absolute; right: 160px; top: 560px; color: #FFE6A8; font-size: 64px; font-weight: 700; }
+    .qn { position: absolute; right: 160px; top: 250px; color: #FFB81C; font-size: 150px; font-weight: 700; line-height: 1; }
+    .qq { position: absolute; right: 160px; top: 450px; color: #fff; font-size: 120px; font-weight: 700; line-height: 1.2; white-space: nowrap; }
+    .qr { position: absolute; right: 160px; top: 430px; width: 220px; height: 8px; background: #FFB81C; }
+    .pt { position: absolute; right: 120px; }
+    .pt .in { background: #002147; color: #fff; border-right: 8px solid #FFB81C; padding: 8px 30px 14px; font-size: 48px; font-weight: 700; white-space: nowrap; }
+    #close-list { position: absolute; right: 160px; top: 95px; }
+    .cl { position: relative; height: 122px; display: flex; flex-direction: row; align-items: center; gap: 36px; color: #fff; font-size: 62px; font-weight: 700; white-space: nowrap; }
+    .cl b { width: 84px; height: 84px; border: 5px solid #FFB81C; display: inline-flex; align-items: center; justify-content: center; }
+    .cl b i { width: 30px; height: 52px; border-right: 10px solid #FFB81C; border-bottom: 10px solid #FFB81C; transform: rotate(45deg) translate(-4px, -6px); display: block; }
+    #end-logo { position: absolute; left: 50%; top: 220px; width: 1100px; margin-left: -550px; height: auto; }
+  </style>
+  <div id="root" data-composition-id="gfx" data-width="1920" data-height="1080" data-layout-allow-overlap>
+    <!-- hook -->
+    <div id="hook" class="clip navy" data-start="0" data-duration="2.19"><div id="hook-t">لماذا أنا؟</div></div>
+    <div id="shade" class="clip " data-start="12.64" data-duration="5.92"></div>
+    <div id="chip0" class="clip chip" data-start="13.07" data-duration="5.49" style="right:140px; top:170px"><div class="in">الأحد إجازة</div></div>
+    <div id="chip1" class="clip chip" data-start="13.92" data-duration="4.64" style="right:740px; top:300px"><div class="in">مبنيا M و P فقط</div></div>
+    <div id="chip2" class="clip chip" data-start="14.77" data-duration="3.79" style="right:140px; top:430px"><div class="in">انصراف مبكر</div></div>
+    <div id="chip3" class="clip chip" data-start="15.62" data-duration="2.94" style="right:740px; top:560px"><div class="in">S ← M في ١٥ دقيقة</div></div>
+    <div id="chip4" class="clip chip" data-start="16.47" data-duration="2.09" style="right:140px; top:690px"><div class="in">٣ أيام أسبوعيًا</div></div>
+    <div id="met" class="clip " data-start="18.72" data-duration="3.68"><div class="m"><b>١٠٦</b><span>زميلًا</span></div><div class="m"><b>٥٦٦</b><span>امتحانًا</span></div><div class="m"><b>١٣١</b><span>قاعة</span></div></div>
+    <!-- turn -->
+    <div id="turn" class="clip navy" data-start="22.4" data-duration="6.22"><img id="turn-logo" src="assets/brand/session-master-logo-white.png" alt="Session Master" /><div id="turn-a">قاعدة واحدة</div><div id="turn-rule"></div><div id="turn-b">معلنة للجميع</div></div>
+    <!-- question cards -->
+    <div id="q1" class="clip navy" data-start="28.62" data-duration="3.7"><div class="qn">١</div><div class="qr"></div><div class="qq">لماذا دائمًا أنا؟</div></div>
+    <div id="q2" class="clip navy" data-start="57.51" data-duration="3.07"><div class="qn">٢</div><div class="qr"></div><div class="qq">أنا مريض</div></div>
+    <div id="q3" class="clip navy" data-start="78.94" data-duration="3.59"><div class="qn">٣</div><div class="qr"></div><div class="qq">مبنيان في ربع ساعة؟</div></div>
+    <div id="q4" class="clip navy" data-start="102.73" data-duration="3.18"><div class="qn">٤</div><div class="qr"></div><div class="qq">يوم راحتي</div></div>
+    <div id="q5" class="clip navy" data-start="120.85" data-duration="4.03"><div class="qn">٥</div><div class="qr"></div><div class="qq">أريد أن أبدّل</div></div>
+    <div id="q6" class="clip navy" data-start="142" data-duration="4.66"><div class="qn">٦</div><div class="qr"></div><div class="qq">غاب زميل… والامتحان بعد دقائق</div></div>
+    <div id="q7" class="clip navy" data-start="171.36" data-duration="3.45"><div class="qn">٧</div><div class="qr"></div><div class="qq">من غيّر مراقبتي؟</div></div>
+    <div id="q8" class="clip navy" data-start="195.76" data-duration="2.65"><div class="qn">أ</div><div class="qr"></div><div class="qq">من يرى ماذا؟</div></div>
+    <div id="q9" class="clip navy" data-start="213.04" data-duration="2.95"><div class="qn">ب</div><div class="qr"></div><div class="qq">كيف نتأكد؟</div></div>
+    <!-- points -->
+    <div id="pt0" class="clip pt" data-start="33.14" data-duration="6.62" style="top:110px"><div class="in">رئيس لجنة  +٢</div></div>
+    <div id="pt1" class="clip pt" data-start="35.06" data-duration="4.7" style="top:214px"><div class="in">مراقب  +١</div></div>
+    <div id="pt2" class="clip pt" data-start="36.97" data-duration="2.79" style="top:318px"><div class="in">احتياط  +٠٫٢٥</div></div>
+    <!-- labels -->
+    <div id="l02" class="clip lab" data-start="2.19" data-duration="4.66"><div class="in">الجدول الأسبوعي</div></div>
+    <div id="l03" class="clip lab" data-start="6.85" data-duration="5.79"><div class="in">المراقبون حسب عدد الطلاب</div></div>
+    <div id="l09" class="clip lab" data-start="39.76" data-duration="6.11"><div class="in">توزيع الأحمال</div></div>
+    <div id="l10" class="clip lab" data-start="45.87" data-duration="6.6"><div class="in">سقف العدالة: +٣ نقاط</div></div>
+    <div id="l11" class="clip lab" data-start="52.47" data-duration="5.04"><div class="in">تقرير العدالة</div></div>
+    <div id="l13" class="clip lab" data-start="60.58" data-duration="8.64"><div class="in">المباني المسموح بها</div></div>
+    <div id="l14" class="clip lab" data-start="69.22" data-duration="3.76"><div class="in">خارج المبنى = لا تكليف</div></div>
+    <div id="l15" class="clip lab" data-start="72.98" data-duration="5.96"><div class="in">الأم المرضع</div></div>
+    <div id="l17" class="clip lab" data-start="82.53" data-duration="7.73"><div class="in">فاصل ≤ ١٥ دقيقة</div></div>
+    <div id="l18" class="clip lab" data-start="90.26" data-duration="4.17"><div class="in">كل قاعة بمبناها</div></div>
+    <div id="l18b" class="clip lab" data-start="94.43" data-duration="4.42"><div class="in">استثناء ← مراجعة يدوية</div></div>
+    <div id="l19" class="clip lab" data-start="98.85" data-duration="3.88"><div class="in">ضغط الأسبوع</div></div>
+    <div id="l21" class="clip lab" data-start="105.91" data-duration="7.59"><div class="in">الإجازات والحدود</div></div>
+    <div id="l22" class="clip lab" data-start="113.5" data-duration="7.35"><div class="in">أيام العمل لكل زميل</div></div>
+    <div id="l24" class="clip lab" data-start="124.88" data-duration="5.4"><div class="in">بوابة المراقبين</div></div>
+    <div id="l25" class="clip lab" data-start="130.28" data-duration="6.6"><div class="in">معلّق ← معتمد</div></div>
+    <div id="l26" class="clip lab" data-start="136.88" data-duration="5.12"><div class="in">بوابة رئيس القسم</div></div>
+    <div id="l28" class="clip lab" data-start="146.66" data-duration="4.85"><div class="in">الاحتياط لكل فترة: ٣ + ٥</div></div>
+    <div id="l29" class="clip lab" data-start="151.51" data-duration="6.96"><div class="in">إضافة من الفترة السابقة</div></div>
+    <div id="l30" class="clip lab" data-start="158.47" data-duration="5.95"><div class="in">الأقل نقاطًا · المنطقة نفسها</div></div>
+    <div id="l31" class="clip lab" data-start="164.42" data-duration="6.94"><div class="in">الأوراق إلى الكنترول أولًا</div></div>
+    <div id="l33" class="clip lab" data-start="174.81" data-duration="5.3"><div class="in">تقرير المراجعة</div></div>
+    <div id="l34" class="clip lab" data-start="180.11" data-duration="6.53"><div class="in">سجل التبديلات</div></div>
+    <div id="l35" class="clip lab" data-start="186.64" data-duration="4.34"><div class="in">PDF لكل زميل</div></div>
+    <div id="l38a" class="clip lab" data-start="198.41" data-duration="2.35"><div class="in">بوابة الدخول</div></div>
+    <div id="l38b" class="clip lab" data-start="200.76" data-duration="2.28"><div class="in">رئيس القسم</div></div>
+    <div id="l38c" class="clip lab" data-start="203.04" data-duration="2.88"><div class="in">المراقبون</div></div>
+    <div id="l39" class="clip lab" data-start="205.92" data-duration="7.12"><div class="in">الاعتماد للمسؤول وحده</div></div>
+    <div id="l41" class="clip lab" data-start="215.99" data-duration="4.73"><div class="in">قبل التوزيع: السعة</div></div>
+    <div id="l42" class="clip lab" data-start="220.72" data-duration="5.52"><div class="in">بعد التوزيع: الأحمال</div></div>
+    <!-- close: the five questions, each ticked -->
+    <div id="admin" class="clip navy" data-start="190.98" data-duration="4.78"><div class="qn">الإدارة</div><div class="qr"></div><div class="qq">سؤالان</div></div>
+    <div id="close" class="clip navy" data-start="226.24" data-duration="10.76"><div id="close-list"><div class="cl"><b id="tk0"><i></i></b>لماذا دائمًا أنا؟</div><div class="cl"><b id="tk1"><i></i></b>أنا مريض</div><div class="cl"><b id="tk2"><i></i></b>مبنيان في ربع ساعة؟</div><div class="cl"><b id="tk3"><i></i></b>يوم راحتي</div><div class="cl"><b id="tk4"><i></i></b>أريد أن أبدّل</div><div class="cl"><b id="tk5"><i></i></b>غاب زميل… والامتحان بعد دقائق</div><div class="cl"><b id="tk6"><i></i></b>من غيّر مراقبتي؟</div></div></div>
+    <!-- end card: logo only -->
+    <div id="end" class="clip navy" data-start="237" data-duration="5.91"><img id="end-logo" src="assets/brand/session-master-logo-white.png" alt="Session Master" /></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const wipe = (sel, t, d = 0.5) => tl.fromTo(sel, { clipPath: "inset(0 0 0 100%)" }, { clipPath: "inset(0 0 0 0%)", duration: d, ease: "expo.out" }, t);
+    tl.fromTo("#hook-t", { scale: 1.04, transformOrigin: "100% 50%" }, { scale: 1, duration: 2.19, ease: "sine.out" }, 0);
+    tl.fromTo("#shade", { opacity: 0 }, { opacity: 0.55, duration: 0.8, ease: "power1.inOut" }, 12.64);
+    tl.fromTo("#chip0 .in", { y: -50, rotation: -3, opacity: 0 }, { y: 0, rotation: -1.5, opacity: 1, duration: 0.35, ease: "back.out(1.6)" }, 13.07);
+    tl.fromTo("#chip1 .in", { y: -50, rotation: 2, opacity: 0 }, { y: 0, rotation: 1, opacity: 1, duration: 0.35, ease: "back.out(1.6)" }, 13.92);
+    tl.fromTo("#chip2 .in", { y: -50, rotation: -2, opacity: 0 }, { y: 0, rotation: -1, opacity: 1, duration: 0.35, ease: "back.out(1.6)" }, 14.77);
+    tl.fromTo("#chip3 .in", { y: -50, rotation: 3, opacity: 0 }, { y: 0, rotation: 2, opacity: 1, duration: 0.35, ease: "back.out(1.6)" }, 15.62);
+    tl.fromTo("#chip4 .in", { y: -50, rotation: -1, opacity: 0 }, { y: 0, rotation: -0.5, opacity: 1, duration: 0.35, ease: "back.out(1.6)" }, 16.47);
+    wipe("#met .m:nth-child(1)", 18.72);
+    wipe("#met .m:nth-child(2)", 18.97);
+    wipe("#met .m:nth-child(3)", 19.22);
+    wipe("#turn", 22.4, 0.35);
+    tl.fromTo("#turn-logo", { opacity: 0 }, { opacity: 1, duration: 0.6, ease: "power2.out" }, 22.7);
+    wipe("#turn-a", 22.85);
+    tl.fromTo("#turn-rule", { scaleX: 0, transformOrigin: "100% 50%" }, { scaleX: 1, duration: 0.5, ease: "expo.out" }, 23.1);
+    wipe("#turn-b", 25.27);
+    wipe("#q1", 28.62, 0.35); wipe("#q1 .qn", 28.87); tl.fromTo("#q1 .qr", { scaleX: 0, transformOrigin: "100% 50%" }, { scaleX: 1, duration: 0.4, ease: "expo.out" }, 28.97); wipe("#q1 .qq", 28.62);
+    wipe("#q2", 57.51, 0.35); wipe("#q2 .qn", 57.76); tl.fromTo("#q2 .qr", { scaleX: 0, transformOrigin: "100% 50%" }, { scaleX: 1, duration: 0.4, ease: "expo.out" }, 57.86); wipe("#q2 .qq", 57.51);
+    wipe("#q3", 78.94, 0.35); wipe("#q3 .qn", 79.19); tl.fromTo("#q3 .qr", { scaleX: 0, transformOrigin: "100% 50%" }, { scaleX: 1, duration: 0.4, ease: "expo.out" }, 79.29); wipe("#q3 .qq", 78.94);
+    wipe("#q4", 102.73, 0.35); wipe("#q4 .qn", 102.98); tl.fromTo("#q4 .qr", { scaleX: 0, transformOrigin: "100% 50%" }, { scaleX: 1, duration: 0.4, ease: "expo.out" }, 103.08); wipe("#q4 .qq", 102.73);
+    wipe("#q5", 120.85, 0.35); wipe("#q5 .qn", 121.1); tl.fromTo("#q5 .qr", { scaleX: 0, transformOrigin: "100% 50%" }, { scaleX: 1, duration: 0.4, ease: "expo.out" }, 121.2); wipe("#q5 .qq", 120.85);
+    wipe("#q6", 142, 0.35); wipe("#q6 .qn", 142.25); tl.fromTo("#q6 .qr", { scaleX: 0, transformOrigin: "100% 50%" }, { scaleX: 1, duration: 0.4, ease: "expo.out" }, 142.35); wipe("#q6 .qq", 142);
+    wipe("#q7", 171.36, 0.35); wipe("#q7 .qn", 171.61); tl.fromTo("#q7 .qr", { scaleX: 0, transformOrigin: "100% 50%" }, { scaleX: 1, duration: 0.4, ease: "expo.out" }, 171.71); wipe("#q7 .qq", 171.36);
+    wipe("#q8", 195.76, 0.35); wipe("#q8 .qn", 196.01); tl.fromTo("#q8 .qr", { scaleX: 0, transformOrigin: "100% 50%" }, { scaleX: 1, duration: 0.4, ease: "expo.out" }, 196.11); wipe("#q8 .qq", 195.76);
+    wipe("#q9", 213.04, 0.35); wipe("#q9 .qn", 213.29); tl.fromTo("#q9 .qr", { scaleX: 0, transformOrigin: "100% 50%" }, { scaleX: 1, duration: 0.4, ease: "expo.out" }, 213.39); wipe("#q9 .qq", 213.04);
+    wipe("#pt0 .in", 33.14);
+    wipe("#pt1 .in", 35.06);
+    wipe("#pt2 .in", 36.97);
+    wipe("#l02 .in", 2.29);
+    wipe("#l03 .in", 6.95);
+    wipe("#l09 .in", 39.86);
+    wipe("#l10 .in", 45.97);
+    wipe("#l11 .in", 52.57);
+    wipe("#l13 .in", 60.68);
+    wipe("#l14 .in", 69.32);
+    wipe("#l15 .in", 73.08);
+    wipe("#l17 .in", 82.63);
+    wipe("#l18 .in", 90.36);
+    wipe("#l18b .in", 94.53);
+    wipe("#l19 .in", 98.95);
+    wipe("#l21 .in", 106.01);
+    wipe("#l22 .in", 113.6);
+    wipe("#l24 .in", 124.98);
+    wipe("#l25 .in", 130.38);
+    wipe("#l26 .in", 136.98);
+    wipe("#l28 .in", 146.76);
+    wipe("#l29 .in", 151.61);
+    wipe("#l30 .in", 158.57);
+    wipe("#l31 .in", 164.52);
+    wipe("#l33 .in", 174.91);
+    wipe("#l34 .in", 180.21);
+    wipe("#l35 .in", 186.74);
+    wipe("#l38a .in", 198.51);
+    wipe("#l38b .in", 200.86);
+    wipe("#l38c .in", 203.14);
+    wipe("#l39 .in", 206.02);
+    wipe("#l41 .in", 216.09);
+    wipe("#l42 .in", 220.82);
+    wipe("#admin", 190.98, 0.35); wipe("#admin .qn", 191.23); wipe("#admin .qq", 193.17);
+    wipe("#close", 226.24, 0.35);
+    tl.fromTo("#tk0 i", { opacity: 0, scale: 0.4 }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2)" }, 227.14);
+    tl.fromTo("#tk1 i", { opacity: 0, scale: 0.4 }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2)" }, 228.46);
+    tl.fromTo("#tk2 i", { opacity: 0, scale: 0.4 }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2)" }, 229.79);
+    tl.fromTo("#tk3 i", { opacity: 0, scale: 0.4 }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2)" }, 231.11);
+    tl.fromTo("#tk4 i", { opacity: 0, scale: 0.4 }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2)" }, 232.43);
+    tl.fromTo("#tk5 i", { opacity: 0, scale: 0.4 }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2)" }, 233.75);
+    tl.fromTo("#tk6 i", { opacity: 0, scale: 0.4 }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2)" }, 235.08);
+    tl.fromTo("#end", { opacity: 0 }, { opacity: 1, duration: 0.5, ease: "power1.inOut" }, 237);
+    tl.fromTo("#end-logo", { scale: 0.96, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.9, ease: "expo.out" }, 237.2);
+    window.__timelines["gfx"] = tl;
+  </script>
+</template>

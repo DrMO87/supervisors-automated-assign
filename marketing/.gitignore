@@ -1,0 +1,19 @@
+capture/node_modules/
+capture/.profile/
+capture/frames/
+**/node_modules/
+**/renders/
+
+capture/.profile_*/
+capture/blur_names.json
+capture/explore/
+scratch_sheets/
+# regenerable / heavy intermediates
+**/.hyperframes/
+**/.vocheck/
+promo_whyme_ar/assets/stills/
+promo_whyme_ar/assets/vo_raw/
+promo_whyme_ar/assets/vo_raw_v1/
+promo_whyme_ar/assets/vo_v1/
+promo_whyme_ar/tools/check.json
+capture/explore/

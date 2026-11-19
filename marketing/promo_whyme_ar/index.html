@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="ar" data-resolution="landscape">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      @font-face { font-family: "Cairo"; font-weight: 700; src: url("assets/fonts/cairo-arabic-700.woff2") format("woff2"); unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFF, U+200C-200E, U+0660-0669; }
+      @font-face { font-family: "Cairo"; font-weight: 700; src: url("assets/fonts/cairo-latin-700.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2010-2027, U+00D7, U+2190-2193, U+2264; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #002147; }
+      #root { position: relative; width: 100%; height: 100%; overflow: hidden; background: #002147; }
+      .mv { position: absolute; inset: 0; overflow: hidden; }
+      .mv img { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; object-fit: cover; }
+      .mv.card .paper { position: absolute; inset: 0; background: #EEF2F7; }
+      .mv.card img { left: 80px; width: 1760px; height: auto; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="242.91" data-width="1920" data-height="1080">
+      <!-- real app footage (marketing/capture, names blurred at capture); claims: ../decision_pack/FACTS.md -->
+      <div class="mv" id="f02" style="z-index:1"><img id="f02i" class="clip" src="assets/footage/s11_day_cards_1.jpg" alt="" data-start="2.19" data-duration="4.66" data-track-index="1" /></div>
+      <div class="mv card" id="f03" style="z-index:2"><div id="f03p" class="clip paper" data-start="6.85" data-duration="5.79" data-track-index="0"></div><img id="f03i" class="clip" src="assets/footage/x_tiers.jpg" alt="" data-start="6.85" data-duration="5.79" data-track-index="0" style="top:94.73px" /></div>
+      <div class="mv" id="f04" style="z-index:3"><img id="f04i" class="clip" src="assets/footage/s03_staff_scores.jpg" alt="" data-start="12.64" data-duration="5.92" data-track-index="1" /></div>
+      <div class="mv" id="f05" style="z-index:4"><img id="f05i" class="clip" src="assets/footage/s01_home.jpg" alt="" data-start="18.56" data-duration="3.84" data-track-index="0" /></div>
+      <div class="mv" id="f08" style="z-index:5"><img id="f08i" class="clip" src="assets/footage/s03_staff_scores.jpg" alt="" data-start="32.32" data-duration="7.44" data-track-index="1" /></div>
+      <div class="mv" id="f09" style="z-index:6"><img id="f09i" class="clip" src="assets/footage/s05_analytics_after.jpg" alt="" data-start="39.76" data-duration="6.11" data-track-index="0" /></div>
+      <div class="mv card" id="f10" style="z-index:7"><div id="f10p" class="clip paper" data-start="45.87" data-duration="6.6" data-track-index="1"></div><img id="f10i" class="clip" src="assets/footage/x_fairness.jpg" alt="" data-start="45.87" data-duration="6.6" data-track-index="1" style="top:40px" /></div>
+      <div class="mv" id="f11" style="z-index:8"><img id="f11i" class="clip" src="assets/footage/s17_reports.jpg" alt="" data-start="52.47" data-duration="5.04" data-track-index="0" /></div>
+      <div class="mv" id="f13" style="z-index:9"><img id="f13i" class="clip" src="assets/footage/s08_health_modal.jpg" alt="" data-start="60.58" data-duration="8.64" data-track-index="1" /></div>
+      <div class="mv" id="f14" style="z-index:10"><img id="f14i" class="clip" src="assets/footage/s08_health_modal.jpg" alt="" data-start="69.22" data-duration="3.76" data-track-index="0" /></div>
+      <div class="mv" id="f15" style="z-index:11"><img id="f15i" class="clip" src="assets/footage/s08_health_modal.jpg" alt="" data-start="72.98" data-duration="5.96" data-track-index="1" /></div>
+      <div class="mv card" id="f17" style="z-index:12"><div id="f17p" class="clip paper" data-start="82.53" data-duration="7.73" data-track-index="0"></div><img id="f17i" class="clip" src="assets/footage/x_consecutive.jpg" alt="" data-start="82.53" data-duration="7.73" data-track-index="0" style="top:57.29px" /></div>
+      <div class="mv" id="f18" style="z-index:13"><img id="f18i" class="clip" src="assets/footage/s11_day_cards_1.jpg" alt="" data-start="90.26" data-duration="4.17" data-track-index="1" /></div>
+      <div class="mv" id="f18b" style="z-index:14"><img id="f18bi" class="clip" src="assets/footage/p_running_monitor.jpg" alt="" data-start="94.43" data-duration="4.42" data-track-index="0" /></div>
+      <div class="mv" id="f19" style="z-index:15"><img id="f19i" class="clip" src="assets/footage/s02_schedule.jpg" alt="" data-start="98.85" data-duration="3.88" data-track-index="1" /></div>
+      <div class="mv card" id="f21" style="z-index:16"><div id="f21p" class="clip paper" data-start="105.91" data-duration="7.59" data-track-index="0"></div><img id="f21i" class="clip" src="assets/footage/x_availability.jpg" alt="" data-start="105.91" data-duration="7.59" data-track-index="0" style="top:50.85px" /></div>
+      <div class="mv" id="f22" style="z-index:17"><img id="f22i" class="clip" src="assets/footage/s12_staff_days.jpg" alt="" data-start="113.5" data-duration="7.35" data-track-index="1" /></div>
+      <div class="mv" id="f24" style="z-index:18"><img id="f24i" class="clip" src="assets/footage/d_swap_form_filled.jpg" alt="" data-start="124.88" data-duration="5.4" data-track-index="0" /></div>
+      <div class="mv" id="f25" style="z-index:19"><img id="f25i" class="clip" src="assets/footage/d_swaps_pending.jpg" alt="" data-start="130.28" data-duration="6.6" data-track-index="1" /></div>
+      <div class="mv" id="f26a" style="z-index:20"><img id="f26ai" class="clip" src="assets/footage/p_hod.jpg" alt="" data-start="136.88" data-duration="1.9" data-track-index="0" /></div>
+      <div class="mv" id="f26b" style="z-index:21"><img id="f26bi" class="clip" src="assets/footage/p_hod_swap.jpg" alt="" data-start="138.78" data-duration="3.22" data-track-index="1" /></div>
+      <div class="mv card" id="f28a" style="z-index:22"><div id="f28ap" class="clip paper" data-start="146.66" data-duration="2.12" data-track-index="0"></div><img id="f28ai" class="clip" src="assets/footage/x_reserves.jpg" alt="" data-start="146.66" data-duration="2.12" data-track-index="0" style="top:75.43px" /></div>
+      <div class="mv" id="f28b" style="z-index:23"><img id="f28bi" class="clip" src="assets/footage/p_reserves_modal.jpg" alt="" data-start="148.78" data-duration="2.73" data-track-index="1" /></div>
+      <div class="mv" id="f29" style="z-index:24"><img id="f29i" class="clip" src="assets/footage/p_running_add.jpg" alt="" data-start="151.51" data-duration="6.96" data-track-index="0" /></div>
+      <div class="mv" id="f30" style="z-index:25"><img id="f30i" class="clip" src="assets/footage/p_running_add.jpg" alt="" data-start="158.47" data-duration="5.95" data-track-index="1" /></div>
+      <div class="mv" id="f31" style="z-index:26"><img id="f31i" class="clip" src="assets/footage/p_running_add.jpg" alt="" data-start="164.42" data-duration="6.94" data-track-index="0" /></div>
+      <div class="mv" id="f33" style="z-index:27"><img id="f33i" class="clip" src="assets/footage/s16_audit.jpg" alt="" data-start="174.81" data-duration="5.3" data-track-index="1" /></div>
+      <div class="mv" id="f34" style="z-index:28"><img id="f34i" class="clip" src="assets/footage/d_swaps_rejected.jpg" alt="" data-start="180.11" data-duration="6.53" data-track-index="0" /></div>
+      <div class="mv" id="f35" style="z-index:29"><img id="f35i" class="clip" src="assets/footage/s17_reports.jpg" alt="" data-start="186.64" data-duration="4.34" data-track-index="1" /></div>
+      <div class="mv" id="f38a" style="z-index:30"><img id="f38ai" class="clip" src="assets/footage/p_login.jpg" alt="" data-start="198.41" data-duration="2.35" data-track-index="0" /></div>
+      <div class="mv" id="f38b" style="z-index:31"><img id="f38bi" class="clip" src="assets/footage/p_hod.jpg" alt="" data-start="200.76" data-duration="2.28" data-track-index="1" /></div>
+      <div class="mv" id="f38c" style="z-index:32"><img id="f38ci" class="clip" src="assets/footage/p_staff_swap.jpg" alt="" data-start="203.04" data-duration="2.88" data-track-index="0" /></div>
+      <div class="mv" id="f39" style="z-index:33"><img id="f39i" class="clip" src="assets/footage/s01_home.jpg" alt="" data-start="205.92" data-duration="7.12" data-track-index="1" /></div>
+      <div class="mv" id="f41" style="z-index:34"><img id="f41i" class="clip" src="assets/footage/p_an_before.jpg" alt="" data-start="215.99" data-duration="4.73" data-track-index="0" /></div>
+      <div class="mv" id="f42" style="z-index:35"><img id="f42i" class="clip" src="assets/footage/s05_analytics_after.jpg" alt="" data-start="220.72" data-duration="5.52" data-track-index="1" /></div>
+
+      <div id="gfx" data-composition-id="gfx" data-composition-src="compositions/gfx.html" data-start="0" data-duration="242.91" data-track-index="2" data-track-kind="graphics" data-width="1920" data-height="1080" style="z-index:40"></div>
+      <div id="captions" data-composition-id="captions" data-composition-src="compositions/captions.html" data-start="0" data-duration="236.8" data-track-index="4" data-track-kind="captions" data-width="1920" data-height="1080" style="z-index:50"></div>
+
+      <!-- narrator: HeyGen "Fouad – Deep & Evocative" (dc4ee8e4f0bc4099ad5be2a8431ca556), tools/lines_ar.json; trimmed + loudnorm −16 LUFS -->
+      <audio id="vo01" class="clip" src="assets/vo/v01.wav" data-start="0.6" data-duration="0.89" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo02" class="clip" src="assets/vo/v02.wav" data-start="2.19" data-duration="4.06" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo03" class="clip" src="assets/vo/v03.wav" data-start="6.85" data-duration="5.19" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo04" class="clip" src="assets/vo/v04.wav" data-start="12.64" data-duration="5.32" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo05" class="clip" src="assets/vo/v05.wav" data-start="18.56" data-duration="3.24" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo06" class="clip" src="assets/vo/v06.wav" data-start="22.4" data-duration="5.22" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo07" class="clip" src="assets/vo/v07.wav" data-start="28.62" data-duration="3" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo08" class="clip" src="assets/vo/v08.wav" data-start="32.32" data-duration="6.84" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo09" class="clip" src="assets/vo/v09.wav" data-start="39.76" data-duration="5.51" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo10" class="clip" src="assets/vo/v10.wav" data-start="45.87" data-duration="6" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo11" class="clip" src="assets/vo/v11.wav" data-start="52.47" data-duration="4.14" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo12" class="clip" src="assets/vo/v12.wav" data-start="57.51" data-duration="2.37" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo13" class="clip" src="assets/vo/v13.wav" data-start="60.58" data-duration="8.04" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo14" class="clip" src="assets/vo/v14.wav" data-start="69.22" data-duration="3.16" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo15" class="clip" src="assets/vo/v15.wav" data-start="72.98" data-duration="5.06" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo16" class="clip" src="assets/vo/v16.wav" data-start="78.94" data-duration="2.89" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo17" class="clip" src="assets/vo/v17.wav" data-start="82.53" data-duration="7.13" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo18" class="clip" src="assets/vo/v18.wav" data-start="90.26" data-duration="3.57" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo18b" class="clip" src="assets/vo/v18b.wav" data-start="94.43" data-duration="3.82" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo19" class="clip" src="assets/vo/v19.wav" data-start="98.85" data-duration="2.98" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo20" class="clip" src="assets/vo/v20.wav" data-start="102.73" data-duration="2.48" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo21" class="clip" src="assets/vo/v21.wav" data-start="105.91" data-duration="6.99" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo22" class="clip" src="assets/vo/v22.wav" data-start="113.5" data-duration="6.45" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo23" class="clip" src="assets/vo/v23.wav" data-start="120.85" data-duration="3.33" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo24" class="clip" src="assets/vo/v24.wav" data-start="124.88" data-duration="4.8" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo25" class="clip" src="assets/vo/v25.wav" data-start="130.28" data-duration="6" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo26" class="clip" src="assets/vo/v26.wav" data-start="136.88" data-duration="4.22" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo27" class="clip" src="assets/vo/v27.wav" data-start="142" data-duration="3.96" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo28" class="clip" src="assets/vo/v28.wav" data-start="146.66" data-duration="4.25" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo29" class="clip" src="assets/vo/v29.wav" data-start="151.51" data-duration="6.36" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo30" class="clip" src="assets/vo/v30.wav" data-start="158.47" data-duration="5.35" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo31" class="clip" src="assets/vo/v31.wav" data-start="164.42" data-duration="6.04" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo32" class="clip" src="assets/vo/v32.wav" data-start="171.36" data-duration="2.75" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo33" class="clip" src="assets/vo/v33.wav" data-start="174.81" data-duration="4.7" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo34" class="clip" src="assets/vo/v34.wav" data-start="180.11" data-duration="5.93" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo35" class="clip" src="assets/vo/v35.wav" data-start="186.64" data-duration="3.34" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo36" class="clip" src="assets/vo/v36.wav" data-start="190.98" data-duration="3.98" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo37" class="clip" src="assets/vo/v37.wav" data-start="195.76" data-duration="1.95" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo38" class="clip" src="assets/vo/v38.wav" data-start="198.41" data-duration="6.91" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo39" class="clip" src="assets/vo/v39.wav" data-start="205.92" data-duration="6.22" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo40" class="clip" src="assets/vo/v40.wav" data-start="213.04" data-duration="2.25" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo41" class="clip" src="assets/vo/v41.wav" data-start="215.99" data-duration="4.13" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo42" class="clip" src="assets/vo/v42.wav" data-start="220.72" data-duration="4.52" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo43" class="clip" src="assets/vo/v43.wav" data-start="226.24" data-duration="3.61" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo44" class="clip" src="assets/vo/v44.wav" data-start="230.15" data-duration="5.95" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo45" class="clip" src="assets/vo/v45.wav" data-start="237" data-duration="2.51" data-track-index="10" data-volume="1"></audio>
+      <!-- music: bed.wav, HeyGen audio library (reused from the TEAM EVALUATOR / Final Exam Maker promos); under the voice, lifted on the end card -->
+      <audio id="music" class="clip" src="assets/music/bed.wav" data-start="0" data-duration="242.91" data-track-index="11" data-volume="1"
+        data-automation='{"version":1,"lanes":[{"target":"volume","points":[{"t":0,"v":0},{"t":0.4,"v":1.3},{"t":0.9,"v":1},{"t":236.8,"v":1},{"t":239.81,"v":1.9},{"t":240.71,"v":1.9},{"t":242.91,"v":0}]}]}'></audio>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#f02 img", { scale: 1.35, transformOrigin: "45% 96%" }, { scale: 1.5, duration: 4.66, ease: "sine.inOut" }, 2.19);
+      tl.fromTo("#f03 img", { scale: 1, transformOrigin: "50% 50%" }, { scale: 1.08, duration: 5.79, ease: "sine.inOut" }, 6.85);
+      tl.fromTo("#f04 img", { scale: 1.05, transformOrigin: "50% 50%" }, { scale: 1.15, duration: 5.92, ease: "sine.inOut" }, 12.64);
+      tl.fromTo("#f05 img", { scale: 1.45, transformOrigin: "55% 66%" }, { scale: 1.6, duration: 3.84, ease: "sine.inOut" }, 18.56);
+      tl.fromTo("#f08 img", { scale: 1.6, transformOrigin: "64% 45%" }, { scale: 1.85, duration: 7.44, ease: "sine.inOut" }, 32.32);
+      tl.fromTo("#f09 img", { scale: 1.25, transformOrigin: "40% 58%" }, { scale: 1.35, duration: 6.11, ease: "sine.inOut" }, 39.76);
+      tl.fromTo("#f10 img", { yPercent: 0 }, { yPercent: -30, duration: 6.6, ease: "sine.inOut" }, 45.87);
+      tl.fromTo("#f11 img", { scale: 1.65, transformOrigin: "86% 100%" }, { scale: 1.75, duration: 5.04, ease: "sine.inOut" }, 52.47);
+      tl.fromTo("#f13 img", { scale: 1.25, transformOrigin: "50% 58%" }, { scale: 1.55, duration: 8.64, ease: "sine.inOut" }, 60.58);
+      tl.fromTo("#f14 img", { scale: 2, transformOrigin: "50% 64%" }, { scale: 2.2, duration: 3.76, ease: "sine.inOut" }, 69.22);
+      tl.fromTo("#f15 img", { scale: 2.1, transformOrigin: "50% 37%" }, { scale: 2.25, duration: 5.96, ease: "sine.inOut" }, 72.98);
+      tl.fromTo("#f17 img", { scale: 1, transformOrigin: "20% 94%" }, { scale: 1.35, duration: 7.73, ease: "sine.inOut" }, 82.53);
+      tl.fromTo("#f18 img", { scale: 1.45, transformOrigin: "50% 100%" }, { scale: 1.55, duration: 4.17, ease: "sine.inOut" }, 90.26);
+      tl.fromTo("#f18b img", { scale: 1.7, transformOrigin: "50% 12%" }, { scale: 1.78, duration: 4.42, ease: "sine.inOut" }, 94.43);
+      tl.fromTo("#f19 img", { scale: 2.2, transformOrigin: "69% 33%" }, { scale: 2.35, duration: 3.88, ease: "sine.inOut" }, 98.85);
+      tl.fromTo("#f21 img", { scale: 1, transformOrigin: "50% 70%" }, { scale: 1.1, duration: 7.59, ease: "sine.inOut" }, 105.91);
+      tl.fromTo("#f22 img", { scale: 1.3, transformOrigin: "62% 45%" }, { scale: 1.4, duration: 7.35, ease: "sine.inOut" }, 113.5);
+      tl.fromTo("#f24 img", { scale: 1.4, transformOrigin: "50% 40%" }, { scale: 1.5, duration: 5.4, ease: "sine.inOut" }, 124.88);
+      tl.fromTo("#f25 img", { scale: 1.65, transformOrigin: "50% 6%" }, { scale: 1.75, duration: 6.6, ease: "sine.inOut" }, 130.28);
+      tl.fromTo("#f26a img", { scale: 1.35, transformOrigin: "50% 30%" }, { scale: 1.45, duration: 1.9, ease: "sine.inOut" }, 136.88);
+      tl.fromTo("#f26b img", { scale: 1.9, transformOrigin: "50% 50%" }, { scale: 2, duration: 3.22, ease: "sine.inOut" }, 138.78);
+      tl.fromTo("#f28a img", { scale: 1, transformOrigin: "50% 70%" }, { scale: 1.05, duration: 2.12, ease: "sine.inOut" }, 146.66);
+      tl.fromTo("#f28b img", { scale: 1.5, transformOrigin: "50% 40%" }, { scale: 1.58, duration: 2.73, ease: "sine.inOut" }, 148.78);
+      tl.fromTo("#f29 img", { scale: 1.6, transformOrigin: "50% 33%" }, { scale: 1.7, duration: 6.96, ease: "sine.inOut" }, 151.51);
+      tl.fromTo("#f30 img", { scale: 2.2, transformOrigin: "45% 41%" }, { scale: 2.3, duration: 5.95, ease: "sine.inOut" }, 158.47);
+      tl.fromTo("#f31 img", { scale: 2, transformOrigin: "45% 72%" }, { scale: 2.1, duration: 6.94, ease: "sine.inOut" }, 164.42);
+      tl.fromTo("#f33 img", { scale: 1.35, transformOrigin: "52% 45%" }, { scale: 1.45, duration: 5.3, ease: "sine.inOut" }, 174.81);
+      tl.fromTo("#f34 img", { scale: 1.65, transformOrigin: "50% 6%" }, { scale: 1.75, duration: 6.53, ease: "sine.inOut" }, 180.11);
+      tl.fromTo("#f35 img", { scale: 1.9, transformOrigin: "79% 55%" }, { scale: 2.05, duration: 4.34, ease: "sine.inOut" }, 186.64);
+      tl.fromTo("#f38a img", { scale: 1.6, transformOrigin: "62% 50%" }, { scale: 1.7, duration: 2.35, ease: "sine.inOut" }, 198.41);
+      tl.fromTo("#f38b img", { scale: 1.3, transformOrigin: "50% 20%" }, { scale: 1.35, duration: 2.28, ease: "sine.inOut" }, 200.76);
+      tl.fromTo("#f38c img", { scale: 1.3, transformOrigin: "50% 20%" }, { scale: 1.35, duration: 2.88, ease: "sine.inOut" }, 203.04);
+      tl.fromTo("#f39 img", { scale: 1.2, transformOrigin: "30% 40%" }, { scale: 1.3, duration: 7.12, ease: "sine.inOut" }, 205.92);
+      tl.fromTo("#f41 img", { scale: 1.15, transformOrigin: "55% 50%" }, { scale: 1.25, duration: 4.73, ease: "sine.inOut" }, 215.99);
+      tl.fromTo("#f42 img", { scale: 1.15, transformOrigin: "40% 58%" }, { scale: 1.25, duration: 5.52, ease: "sine.inOut" }, 220.72);
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>
