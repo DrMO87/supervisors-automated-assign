@@ -283,3 +283,60 @@
   .no-scrollbar::-webkit-scrollbar { display: none; }
   .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   NIGHT MODE (Session Master series) — the pages here were built light-only,
+   so in Night mode the common light surfaces, text and borders are mapped to
+   the series' royal-navy palette. The sidebar and top bar are navy in both modes.
+   ═══════════════════════════════════════════════════════════════════════════ */
+:root { --sm-sidebar-w: 288px; }
+html.dark { color-scheme: dark; }
+html.dark body { background-color: #020617; color: #e2e8f0; }
+
+/* surfaces */
+html.dark .bg-surface-100, html.dark .bg-surface-50,
+html.dark .bg-gray-50, html.dark .bg-slate-50 { background-color: #06122a !important; }
+html.dark .bg-white, html.dark .bg-white\/95, html.dark .bg-white\/90,
+html.dark .bg-white\/80 { background-color: #0b1a35 !important; }
+html.dark .bg-gray-100, html.dark .bg-slate-100,
+html.dark .bg-gray-200, html.dark .bg-slate-200 { background-color: #13264a !important; }
+html.dark .hover\:bg-gray-50:hover, html.dark .hover\:bg-slate-50:hover,
+html.dark .hover\:bg-gray-100:hover, html.dark .hover\:bg-slate-100:hover,
+html.dark .hover\:bg-gray-200:hover { background-color: #172c55 !important; }
+
+/* text */
+html.dark .text-slate-900, html.dark .text-gray-900,
+html.dark .text-slate-800, html.dark .text-gray-800 { color: #f1f5f9 !important; }
+html.dark .text-slate-700, html.dark .text-gray-700 { color: #d5dde9 !important; }
+html.dark .text-slate-600, html.dark .text-gray-600 { color: #aab7cb !important; }
+html.dark .text-slate-500, html.dark .text-gray-500 { color: #91a1b8 !important; }
+html.dark .text-slate-400, html.dark .text-gray-400 { color: #7a8ba5 !important; }
+
+/* borders & dividers */
+html.dark .border-slate-100, html.dark .border-gray-100,
+html.dark .border-slate-200, html.dark .border-gray-200,
+html.dark .border-slate-200\/80 { border-color: rgba(255, 255, 255, 0.09) !important; }
+html.dark .border-slate-300, html.dark .border-gray-300 { border-color: rgba(255, 255, 255, 0.16) !important; }
+html.dark .divide-gray-200 > * + *, html.dark .divide-slate-200 > * + *,
+html.dark .divide-gray-100 > * + *, html.dark .divide-slate-100 > * + * { border-color: rgba(255, 255, 255, 0.08) !important; }
+
+/* form fields */
+html.dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+html.dark select, html.dark textarea {
+  background-color: #06122a; color: #f1f5f9; border-color: rgba(255, 255, 255, 0.16);
+}
+html.dark input::placeholder, html.dark textarea::placeholder { color: #6b7d99; }
+/* the sign-in card stays white in both modes, as in the other apps */
+html.dark input.sm-light-field { background-color: #ffffff; color: #0f172a; border-color: #cbd5e1; }
+html.dark input.sm-light-field::placeholder { color: #94a3b8; }
+
+/* light tinted badges stay readable on navy */
+html.dark [class*="bg-blue-50"], html.dark [class*="bg-emerald-50"], html.dark [class*="bg-green-50"],
+html.dark [class*="bg-amber-50"], html.dark [class*="bg-yellow-50"], html.dark [class*="bg-red-50"],
+html.dark [class*="bg-rose-50"], html.dark [class*="bg-indigo-50"], html.dark [class*="bg-purple-50"],
+html.dark [class*="bg-orange-50"], html.dark [class*="bg-primary-50"], html.dark [class*="bg-gold-50"],
+html.dark [class*="bg-violet-50"], html.dark [class*="bg-sky-50"], html.dark [class*="bg-teal-50"],
+html.dark [class*="bg-cyan-50"], html.dark [class*="bg-pink-50"], html.dark [class*="bg-fuchsia-50"],
+html.dark [class*="bg-lime-50"] {
+  background-color: rgba(255, 255, 255, 0.06) !important;
+}

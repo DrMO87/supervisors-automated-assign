@@ -43,5 +43,5 @@ REM Open browser after a short delay
 start "" cmd /c "timeout /t 3 /nobreak >nul && start http://localhost:3010"
 
 REM Start the production server
-npm run start -- -p 3010
+npm run start
 

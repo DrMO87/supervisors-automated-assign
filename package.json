@@ -4,9 +4,9 @@
   "description": "Faculty Exam Supervision & Proctoring System",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev -p 3010",
     "build": "next build",
-    "start": "next start",
+    "start": "next start -p 3010",
     "lint": "next lint",
     "type-check": "tsc --noEmit",
     "test": "vitest run"

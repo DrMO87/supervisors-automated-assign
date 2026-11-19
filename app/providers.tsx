@@ -6,6 +6,7 @@ import { ToastProvider } from '@/components/ui/toast';
 import { ExamPeriodProvider } from '@/lib/hooks/exam-period-context';
 import { PresenceProvider } from '@/lib/hooks/use-presence';
 import { PresenceTracker } from '@/components/presence/presence-tracker';
+import { ShellProvider } from '@/components/layout/shell';
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(
@@ -25,7 +26,9 @@ export function Providers({ children }: { children: React.ReactNode }) {
       <ToastProvider>
         <ExamPeriodProvider>
           <PresenceProvider>
-            {children}
+            <ShellProvider>
+              {children}
+            </ShellProvider>
             <PresenceTracker />
           </PresenceProvider>
         </ExamPeriodProvider>

@@ -252,7 +252,7 @@ export default function HomePage() {
     <div className="min-h-screen bg-surface-100 flex">
       <Navigation />
 
-      <div className="flex-1 md:ml-64 flex flex-col pt-14 md:pt-0">
+      <div className="flex-1 sm-content md:ml-[var(--sm-sidebar-w,288px)] transition-[margin-left] duration-300 flex flex-col pt-14 md:pt-16">
         {/* Premium Hero */}
         <div
           className="relative px-8 py-14 overflow-hidden flex flex-col md:flex-row items-center justify-between gap-8"

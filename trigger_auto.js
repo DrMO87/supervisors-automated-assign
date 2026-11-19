@@ -2,7 +2,7 @@ require('dotenv').config({ path: '.env.local' });
 const { createClient } = require('@supabase/supabase-js');
 
 async function trigger() {
-  const response = await fetch('http://localhost:3000/api/assignments/auto-assign', {
+  const response = await fetch('http://localhost:3010/api/assignments/auto-assign', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

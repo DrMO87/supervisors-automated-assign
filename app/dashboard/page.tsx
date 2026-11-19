@@ -412,7 +412,7 @@ export default function DashboardPage() {
 
   return (
     <DndContext collisionDetection={pointerWithin} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
-      <div className="flex bg-white h-screen overflow-hidden -m-4 sm:-m-6 lg:-m-8">
+      <div className="flex bg-white h-[calc(100vh-3.5rem)] md:h-[calc(100vh-4rem)] overflow-hidden -m-4 sm:-m-6 lg:-m-8">
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 bg-gray-50">
           <PageHeader
             title="Weekly Schedule Dashboard"

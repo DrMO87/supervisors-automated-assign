@@ -3,16 +3,19 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase/client';
-import Image from 'next/image';
-import { Lock, Mail, Loader2 } from 'lucide-react';
-import { cn } from '@/lib/utils/cn';
+import { Loader2 } from 'lucide-react';
+
+// Explicit colours (not bg-white / text-slate-*) so the card stays white in Night mode,
+// exactly like the sign-in card of the other Session Master apps.
+const field =
+  'sm-light-field w-full h-11 px-3.5 rounded-xl bg-[#ffffff] text-[#0f172a] border border-[#cbd5e1] text-[15px] placeholder:text-[#94a3b8] focus:outline-none focus:border-[#0a1f44] focus:ring-2 focus:ring-gold-500/50';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  
+
   const router = useRouter();
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -40,86 +43,55 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="w-full max-w-md p-8 bg-white shadow-[0_8px_30px_rgb(0,0,0,0.04)] rounded-2xl border border-gray-100">
-      <div className="flex flex-col items-center mb-8">
-        <div className="relative w-48 h-24 mb-4">
-          <Image
-            src="/images/session-master-logo-navy.png"
-            alt="Session Master Logo"
-            fill
-            className="object-contain"
-            priority
+    <div className="w-full max-w-sm rounded-2xl bg-[#ffffff] p-6 sm:p-7 shadow-2xl text-[#0f172a]">
+      <h1 className="text-xl font-display font-extrabold text-[#0a1f44]">Sign in</h1>
+      <p className="mt-1 text-[13px] text-[#475569] leading-relaxed">
+        Use the same account you use in the Session Master apps.
+      </p>
+
+      <form onSubmit={handleLogin} className="mt-5 space-y-4">
+        <label className="block" htmlFor="email">
+          <span className="block mb-1.5 text-[13px] font-semibold text-[#334155]">University email</span>
+          <input
+            id="email"
+            type="email"
+            dir="ltr"
+            required
+            autoComplete="username"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="name@horus.edu.eg"
+            className={field}
           />
-        </div>
-        <h1 className="text-2xl font-bold text-gray-900 tracking-tight">Welcome Back</h1>
-        <p className="text-sm text-gray-500 mt-2 text-center">
-          Sign in to access the Horus University<br />Exam Supervision System
-        </p>
-      </div>
+        </label>
 
-      <form onSubmit={handleLogin} className="space-y-5">
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1.5" htmlFor="email">
-            Email Address
-          </label>
-          <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <Mail className="h-5 w-5 text-gray-400" />
-            </div>
-            <input
-              id="email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="block w-full pl-10 pr-3 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white shadow-sm transition-colors"
-              placeholder="admin@horus.edu.eg"
-              required
-            />
-          </div>
-        </div>
-
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1.5" htmlFor="password">
-            Password
-          </label>
-          <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <Lock className="h-5 w-5 text-gray-400" />
-            </div>
-            <input
-              id="password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="block w-full pl-10 pr-3 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white shadow-sm transition-colors"
-              placeholder="••••••••"
-              required
-            />
-          </div>
-        </div>
+        <label className="block" htmlFor="password">
+          <span className="block mb-1.5 text-[13px] font-semibold text-[#334155]">Password</span>
+          <input
+            id="password"
+            type="password"
+            dir="ltr"
+            required
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className={field}
+          />
+        </label>
 
         {error && (
-          <div className="p-3 bg-red-50 border border-red-100 rounded-xl flex items-start gap-2.5">
-            <div className="text-red-600 text-sm">{error}</div>
-          </div>
+          <p role="alert" className="text-[13px] font-semibold text-[#b91c1c]">
+            {error}
+          </p>
         )}
 
         <button
           type="submit"
           disabled={loading}
-          className={cn(
-            "w-full flex justify-center items-center py-2.5 px-4 border border-transparent rounded-xl shadow-sm text-sm font-semibold text-white bg-[#002147] hover:bg-[#001530] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#002147] transition-all duration-200",
-            loading && "opacity-70 cursor-not-allowed"
-          )}
+          className="w-full h-11 inline-flex items-center justify-center gap-2 rounded-xl bg-[#0a1f44] text-[#ffffff] text-[14px] font-bold hover:bg-[#0c2a5c] disabled:opacity-60 transition-colors"
         >
-          {loading ? (
-            <>
-              <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-              Signing in...
-            </>
-          ) : (
-            'Sign In'
-          )}
+          {loading && <Loader2 className="w-4 h-4 animate-spin" />}
+          {loading ? 'Signing in…' : 'Sign in'}
         </button>
       </form>
     </div>

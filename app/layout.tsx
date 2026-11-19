@@ -34,7 +34,7 @@ export const viewport: import('next').Viewport = {
   initialScale: 1,
   maximumScale: 1,
   userScalable: false,
-  themeColor: '#4f46e5',
+  themeColor: '#0a1f44',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
