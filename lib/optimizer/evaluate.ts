@@ -116,6 +116,7 @@ export function evaluateTimetable(ctx: OptContext, model: SolverModel, rows: Ass
 
   let consecutive = 0;
   let crossBuilding = 0;
+  let runningPeople = 0;
   let extra = 0;
   let extra2 = 0;
   let over15 = 0;
@@ -172,6 +173,7 @@ export function evaluateTimetable(ctx: OptContext, model: SolverModel, rows: Ass
         }
       }
     }
+    let ranHere = false;
     for (const [a, b] of ctx.tight) {
       const da = perSlot.get(a);
       const db = perSlot.get(b);
@@ -182,6 +184,7 @@ export function evaluateTimetable(ctx: OptContext, model: SolverModel, rows: Ass
       // A Committees Supervisor walking between buildings is not running: no envelopes, they only visit the rooms
       if (!da.committees && !db.committees && da.building !== 'UNKNOWN' && db.building !== 'UNKNOWN' && da.building !== db.building) {
         crossBuilding++;
+        ranHere = true;
         if (xbExamples.length < EXAMPLE_LIMIT) xbExamples.push(`${nameOf(si)} · ${slotLabel(a)} ${da.building} → P${ctx.slots[b].period} ${db.building}`);
       }
       // an Exam Supervisor who just left another room cannot open the next one as Exam Supervisor
@@ -190,6 +193,7 @@ export function evaluateTimetable(ctx: OptContext, model: SolverModel, rows: Ass
         if (!same) noteHard(`${nameOf(si)} · Exam Supervisor in ${slotLabel(a)} and again in P${ctx.slots[b].period} in another room`);
       }
     }
+    if (ranHere) runningPeople++;
   }
 
   // ── fairness inside each peer group ──
@@ -237,6 +241,7 @@ export function evaluateTimetable(ctx: OptContext, model: SolverModel, rows: Ass
     unfilled,
     consecutiveShifts: consecutive,
     crossBuildingMoves: crossBuilding,
+    runningPeople,
     extraDailyShifts: extra,
     extraDailyShifts2: extra2,
     overHours15: over15,

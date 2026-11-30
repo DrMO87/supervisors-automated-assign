@@ -153,6 +153,8 @@ export interface TimetableMetrics {
   unfilled: Array<{ date: string; period: number; room: string; slot: number; missingHeads: number; missingAssistants: number }>;
   consecutiveShifts: number;
   crossBuildingMoves: number;
+  /** how many different people run between buildings (each counted once) */
+  runningPeople: number;
   extraDailyShifts: number;
   extraDailyShifts2: number;
   overHours15: number;
