@@ -212,6 +212,8 @@ export function prepareContext(input: PrepareInput): OptContext {
 export const isHeadRole = (r?: string | null) => r === 'Exam Supervisor' || r === 'Invigilator / Exam Supervisor';
 export const isAssistRole = (r?: string | null) => r === 'Invigilator' || r === 'Invigilator / Exam Supervisor';
 export const isCommittees = (st: Staff) => st.supervision_role === 'Committees Supervisor';
+/** Staff who joined this year have a three- or four-part name; the older staff have two parts. */
+export const isNewStaff = (st: Staff) => (st.name || '').trim().split(/\s+/).filter(Boolean).length >= 3;
 
 /**
  * Whether `st` may fill a place of this role: 0 = yes, null = never. Roles are never relaxed: an Invigilator is

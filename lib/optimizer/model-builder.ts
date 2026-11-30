@@ -4,6 +4,7 @@ import {
   candidateCost,
   cohortOf,
   roleKind,
+  isNewStaff,
   isStaticallyAvailable,
   maxDaysPerWeek,
   weeklyMinutesLimit,
@@ -59,7 +60,7 @@ export function buildSolverModel(input: BuildInput): BuiltModel {
     const key = `${s}|${slot}|${building}|${head ? 1 : 0}|${times.start}|${times.end}`;
     if (fixedSeen.has(key)) return;
     fixedSeen.add(key);
-    fixed.push({ s, slot, building, start: times.start, end: times.end, head });
+    fixed.push({ s, slot, building, start: times.start, end: times.end, head, committees: kind === 'committees' });
     fixedStaff.add(s);
   };
   for (const a of fixedOthers) addFixed(a, roleKind(a.role));
@@ -228,6 +229,11 @@ export function buildSolverModel(input: BuildInput): BuiltModel {
     fixed,
     forced,
     hint,
+    // The optimized timetable may never leave more places empty than the current one does
+    newStaff: ctx.staff.map((st, i) => (isNewStaff(st) ? i : -1)).filter((i) => i >= 0),
+    maxShort: hint.length === 0
+      ? undefined
+      : positions.reduce((n, pos, p) => n + Math.max(0, pos.need - hint.filter(([hp]) => hp === p).length), 0),
   };
 
   return {
@@ -290,5 +296,6 @@ export function buildEvalModel(ctx: OptContext): SolverModel {
     fixed: [],
     forced: [],
     hint: [],
+    newStaff: [],
   };
 }

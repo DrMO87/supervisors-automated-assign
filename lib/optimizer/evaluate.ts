@@ -2,6 +2,7 @@ import type { Assignment } from '@/types/database.types';
 import { getRoomBuilding } from '@/lib/algorithms/auto-assignment';
 import {
   candidateCost,
+  isNewStaff,
   isStaticallyAvailable,
   maxDaysPerWeek,
   roleKind,
@@ -92,11 +93,13 @@ export function evaluateTimetable(ctx: OptContext, model: SolverModel, rows: Ass
   const hardExamples: string[] = [];
   const noteHard = (text: string) => { hard++; if (hardExamples.length < EXAMPLE_LIMIT) hardExamples.push(text); };
   let acting = 0;
+  let newAsHead = 0;
   for (const key of placements) {
     const [siS, gid, kind] = key.split('|');
     const si = Number(siS);
     const g = ctx.groups.find((x) => x.id === gid)!;
     const st = ctx.staff[si];
+    if (kind === 'head' && isNewStaff(st)) newAsHead++;
     if (!isStaticallyAvailable(ctx, st, g)) noteHard(`${nameOf(si)} · ${g.roomName || 'Room'} · ${slotLabel(g.slot)} · not allowed (day off, role or room restriction)`);
     if (kind !== 'cs' && candidateCost(kind as 'head' | 'assist', st, strictRoles) === null) {
       acting++;
@@ -176,7 +179,8 @@ export function evaluateTimetable(ctx: OptContext, model: SolverModel, rows: Ass
       // the gap is measured between the actual exams, not between the whole periods
       const gap = db.start - da.end;
       if (gap < 0 || gap > 15) continue;
-      if (da.building !== 'UNKNOWN' && db.building !== 'UNKNOWN' && da.building !== db.building) {
+      // A Committees Supervisor walking between buildings is not running: no envelopes, they only visit the rooms
+      if (!da.committees && !db.committees && da.building !== 'UNKNOWN' && db.building !== 'UNKNOWN' && da.building !== db.building) {
         crossBuilding++;
         if (xbExamples.length < EXAMPLE_LIMIT) xbExamples.push(`${nameOf(si)} · ${slotLabel(a)} ${da.building} → P${ctx.slots[b].period} ${db.building}`);
       }
@@ -214,6 +218,7 @@ export function evaluateTimetable(ctx: OptContext, model: SolverModel, rows: Ass
     W.violation * (hard - acting) +
     W.short * shortPlaces +
     W.roleViolation * acting +
+    W.newAsHead * newAsHead +
     W.crossBuilding * crossBuilding +
     W.capExcess * capExcess +
     W.spread * spreadSum +
@@ -228,6 +233,7 @@ export function evaluateTimetable(ctx: OptContext, model: SolverModel, rows: Ass
     hardViolations: hard,
     shortPlaces,
     actingPlacements: acting,
+    newStaffAsHead: newAsHead,
     unfilled,
     consecutiveShifts: consecutive,
     crossBuildingMoves: crossBuilding,

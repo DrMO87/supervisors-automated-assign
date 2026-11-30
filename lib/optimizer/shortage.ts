@@ -1,5 +1,5 @@
 ﻿import type { Staff } from '@/types/database.types';
-import { isStaticallyAvailable, type OptContext } from './context';
+import { isNewStaff, isStaticallyAvailable, type OptContext } from './context';
 import type { SlotShortage, SolverModel, UnstaffedRoom } from './types';
 
 /**
@@ -65,7 +65,8 @@ export function analyzeShortages(
     const headSlots = new Set(headGaps.map((u) => u.slot));
     const candidates: Array<{ staff: Staff; gaps: number }> = [];
     ctx.staff.forEach((st) => {
-      if (st.job_title !== 'Demonstrator' || st.supervision_role !== 'Invigilator') return;
+      // only the older Demonstrators (two-part names) are suggested; this year's newer staff are not
+      if (st.job_title !== 'Demonstrator' || st.supervision_role !== 'Invigilator' || isNewStaff(st)) return;
       const covered = new Set<number>();
       for (const g of ctx.groups) {
         if (!headSlots.has(g.slot) || covered.has(g.slot)) continue;
@@ -76,11 +77,11 @@ export function analyzeShortages(
     candidates.sort((a, b) => b.gaps - a.gaps);
     if (candidates.length > 0) {
       suggestions.push(
-        `Set these Demonstrators to "Invigilator / Exam Supervisor" in their profile so they can take Exam Supervisor places (the only role change allowed): ` +
+        `Set these older Demonstrators (two-part names) to "Invigilator / Exam Supervisor" in their profile. They can then be Exam Supervisor in one period and Invigilator in the next, which is what closes back-to-back gaps: ` +
         candidates.slice(0, 10).map((c) => `${c.staff.name} (free for ${c.gaps} short period${c.gaps > 1 ? 's' : ''})`).join(', ') + '.'
       );
     } else {
-      suggestions.push('No Demonstrator is free for the short Exam Supervisor places. Add Exam Supervisors, or check the days off of the people who already have that role.');
+      suggestions.push('No older Demonstrator (two-part name) is free for the short Exam Supervisor places. Add Exam Supervisors, or check the days off of the people who already have that role.');
     }
   }
 

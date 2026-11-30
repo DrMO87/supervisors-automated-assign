@@ -53,6 +53,8 @@ def main():
     x = {}
     by_staff_slot = defaultdict(list)  # (s, slot) -> [(p, var)]
     head_pos_at = defaultdict(list)  # slot -> [(p, room)]
+    shorts = []
+    new_staff = set(M.get("newStaff") or [])
     for p, pos in enumerate(positions):
         vs = []
         for s, cost in pos["cands"]:
@@ -60,6 +62,8 @@ def main():
             x[(p, s)] = v
             vs.append(v)
             by_staff_slot[(s, pos["slot"])].append((p, v))
+            if pos["role"] == "head" and s in new_staff:
+                add_obj(W["newAsHead"], v, "newAsHead")
             if cost == 3:
                 add_obj(W["roleViolation"], v, "roleViolation")
             elif cost == 2:
@@ -67,8 +71,13 @@ def main():
         short = m.NewIntVar(0, pos["need"], f"short{p}")
         m.Add(cp_model.LinearExpr.Sum(vs) + short == pos["need"])
         add_obj(W["short"], short, "short")
+        shorts.append(short)
         if pos["role"] == "head":
             head_pos_at[pos["slot"]].append((p, pos["room"]))
+
+    # never leave more places empty than the current timetable does
+    if M.get("maxShort") is not None:
+        m.Add(cp_model.LinearExpr.Sum(shorts) <= int(M["maxShort"]))
 
     for p, s in M["forced"]:
         if (p, s) in x:
@@ -77,7 +86,7 @@ def main():
     # ── fixed duties (committees supervisors, anything outside the optimised scope) ──────
     fixed_slots = defaultdict(dict)  # s -> {slot: set(buildings)}
     for f in M["fixed"]:
-        fixed_slots[f["s"]].setdefault(f["slot"], set()).add((f["building"], f["start"], f["end"]))
+        fixed_slots[f["s"]].setdefault(f["slot"], set()).add((f["building"], f["start"], f["end"], bool(f.get("committees"))))
 
     staff_slots = defaultdict(set)
     for (s, t) in by_staff_slot:
@@ -189,9 +198,13 @@ def main():
     # The gap is measured between the ACTUAL exams (end of the first room, start of the next room), not between
     # whole periods, because two rooms of one period can end at different times.
     def pieces(s, t):
-        """(building, start, end, var-or-1) for everything s may do in slot t"""
-        out = [(b, st, en, 1) for (b, st, en) in fixed_slots.get(s, {}).get(t, set())]
+        """(building, start, end, var-or-1) for everything s may do in slot t.
+        A Committees Supervisor moving between buildings is not "running": they carry no envelopes and only walk
+        round the rooms, so committee blocks never count here."""
+        out = [(b, st, en, 1) for (b, st, en, cs) in fixed_slots.get(s, {}).get(t, set()) if not cs]
         for (p, v) in by_staff_slot.get((s, t), []):
+            if positions[p]["role"] == "cs":
+                continue
             out.append((positions[p]["building"], positions[p]["start"], positions[p]["end"], v))
         return out
 
@@ -237,7 +250,7 @@ def main():
             add_obj(W["crossBuilding"], viol, "crossBuilding")
 
     # ── an Exam Supervisor who just left a room cannot open the next one as Exam Supervisor ─
-    for a, b in M["tight"]:
+    for a, b in (M["tight"] if R.get("runningRule", True) else []):
         heads_a = head_pos_at.get(a, [])
         for (q, room_q) in head_pos_at.get(b, []):
             sq = positions[q]["start"]

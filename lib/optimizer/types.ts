@@ -52,12 +52,16 @@ export interface SolverFixed {
   end: number;
   /** true when this fixed duty is an Exam Supervisor (head) duty */
   head: boolean;
+  /** a Committees Supervisor duty (never counts as running between buildings) */
+  committees?: boolean;
 }
 
 export interface SolverWeights {
   short: number;
   /** someone placed in a role that is not theirs (never allowed; heavier than leaving the place empty) */
   roleViolation: number;
+  /** a newer member of staff (three- or four-part name) placed as Exam Supervisor: avoided when possible */
+  newAsHead: number;
   /** someone kept in a place the current rules do not allow (only ever from the current timetable) */
   violation: number;
   crossBuilding: number;
@@ -95,6 +99,10 @@ export interface SolverModel {
   forced: Array<[number, number]>;
   /** [position, staff] pairs of the current timetable, used as the starting point */
   hint: Array<[number, number]>;
+  /** most places that may stay empty in total (what the current timetable leaves empty); undefined = no limit */
+  maxShort?: number;
+  /** staff indexes of this year's newer staff (three- or four-part names) */
+  newStaff?: number[];
 }
 
 export interface SolverResult {
@@ -139,6 +147,8 @@ export interface TimetableMetrics {
   shortPlaces: number;
   /** people placed in a role that is not theirs (never allowed) */
   actingPlacements: number;
+  /** newer staff (three- or four-part names) placed as Exam Supervisor */
+  newStaffAsHead: number;
   /** rooms that lack a person of the right role, with how many of each kind are missing */
   unfilled: Array<{ date: string; period: number; room: string; slot: number; missingHeads: number; missingAssistants: number }>;
   consecutiveShifts: number;
