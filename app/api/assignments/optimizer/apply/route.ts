@@ -43,7 +43,10 @@ export async function POST(request: NextRequest) {
     }
     const check = validateOptimizedRows(data, submitted);
     if (!check.ok) {
-      throw new HttpError(`The timetable breaks ${check.hardViolations} hard rule(s), more than the saved one (${check.baselineHardViolations}), so it was not saved. ${check.examples[0] || ''}`.trim(), 422);
+      const why = check.shortPlaces > check.baselineShortPlaces
+        ? `it leaves ${check.shortPlaces} places without staff (the saved one has ${check.baselineShortPlaces})`
+        : `it breaks ${check.hardViolations} hard rule(s), more than the saved one (${check.baselineHardViolations})`;
+      throw new HttpError(`The optimized timetable was NOT saved: ${why}. ${check.examples[0] || ''}`.trim(), 422);
     }
 
     try {
@@ -59,22 +62,47 @@ export async function POST(request: NextRequest) {
 
     // ── replace what a standard run replaces ──
     const sessionIds = [...ctx.inScopeSessionIds];
-    for (let i = 0; i < sessionIds.length; i += 200) {
-      const { error } = await db.from('assignments').delete().in('exam_session_id', sessionIds.slice(i, i + 200));
-      if (error) throw error;
-    }
-    const { error: delReserveErr } = await db.from('period_free_staff').delete().gte('exam_date', startStr).lt('exam_date', endStr);
-    if (delReserveErr) throw delReserveErr;
-
     const rows = submitted.map((a) => ({
       exam_session_id: a.exam_session_id,
       staff_id: a.staff_id,
       role: a.role,
       is_manual_override: manualKeys.has(`${a.exam_session_id}|${a.staff_id}`),
     }));
-    for (let i = 0; i < rows.length; i += 500) {
-      const { error } = await db.from('assignments').insert(rows.slice(i, i + 500));
-      if (error) throw error;
+    // What is saved now, kept so the week can be put back exactly if anything fails half way
+    const previousRows = data.existing
+      .filter((a) => ctx.inScopeSessionIds.has(a.exam_session_id))
+      .map((a) => ({ exam_session_id: a.exam_session_id, staff_id: a.staff_id, role: a.role, is_manual_override: !!a.is_manual_override }));
+    const previousReserves = data.reserves.map((r) => ({ exam_date: r.exam_date, period: r.period, start_time: r.start_time, staff_id: r.staff_id, role: r.role }));
+
+    const insertAll = async (table: string, list: unknown[], size = 500) => {
+      for (let i = 0; i < list.length; i += size) {
+        const { error } = await db.from(table).insert(list.slice(i, i + size));
+        if (error) throw error;
+      }
+    };
+    const clearWeek = async () => {
+      for (let i = 0; i < sessionIds.length; i += 200) {
+        const { error } = await db.from('assignments').delete().in('exam_session_id', sessionIds.slice(i, i + 200));
+        if (error) throw error;
+      }
+      const { error: delReserveErr } = await db.from('period_free_staff').delete().gte('exam_date', startStr).lt('exam_date', endStr);
+      if (delReserveErr) throw delReserveErr;
+    };
+
+    try {
+      await clearWeek();
+      await insertAll('assignments', rows);
+    } catch (writeError) {
+      // Put the week back as it was, so a failure never leaves it with missing supervisors
+      try {
+        await clearWeek();
+        await insertAll('assignments', previousRows);
+        await insertAll('period_free_staff', previousReserves);
+      } catch (restoreError) {
+        console.error('Could not restore the week after a failed save; use the restore point taken before it.', restoreError);
+        throw new HttpError('Saving failed and the week could not be put back automatically. Use History to restore the restore point taken just before.', 500);
+      }
+      throw writeError;
     }
 
     if (reserves.length > 0) {

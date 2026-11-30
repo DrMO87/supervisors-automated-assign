@@ -88,6 +88,8 @@ describe('Dr. Mo Optimization (end to end, local engine)', async () => {
     console.log('verdict', report.verdict, 'score', report.baseline.score, '->', report.optimized.score, 'changed', report.changedPlaces, '/', report.totalPlaces, report.solver);
     const hard = report.rows.find((x) => x.key === 'hard')!;
     expect(hard.after).toBe(0);
+    const shortRow = report.rows.find((x) => x.key === 'short')!;
+    expect(shortRow.after).toBeLessThanOrEqual(shortRow.before);
     expect(report.optimized.score).toBeLessThanOrEqual(report.baseline.score);
     expect(['better', 'equal']).toContain(report.verdict);
 

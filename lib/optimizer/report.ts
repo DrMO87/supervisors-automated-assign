@@ -49,6 +49,8 @@ export function buildCohortRows(before: TimetableMetrics, after: TimetableMetric
 export function decideVerdict(before: TimetableMetrics, after: TimetableMetrics, solver: SolverResult, picks: number): OptimizerVerdict {
   if (solver.status === 'INFEASIBLE') return 'infeasible';
   if (picks === 0 && solver.status !== 'OPTIMAL' && solver.status !== 'FEASIBLE') return 'unknown';
+  // A timetable that leaves more places empty than the current one is never an improvement, whatever else it fixes.
+  if (after.shortPlaces > before.shortPlaces) return 'worse';
   if (after.hardViolations > before.hardViolations) return 'worse';
   if (after.score < before.score) return 'better';
   if (after.score > before.score) return 'worse';

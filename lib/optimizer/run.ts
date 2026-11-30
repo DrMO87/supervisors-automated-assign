@@ -153,7 +153,7 @@ export async function optimizeWeek(
  * Re-checks a timetable sent back by the browser before it is saved. It may not break more hard rules than the
  * timetable it replaces (the saved one can already break some, e.g. after a health restriction was added later).
  */
-export function validateOptimizedRows(data: WeekData, rows: SlimAssignment[]): { ok: boolean; hardViolations: number; baselineHardViolations: number; examples: string[] } {
+export function validateOptimizedRows(data: WeekData, rows: SlimAssignment[]): { ok: boolean; hardViolations: number; baselineHardViolations: number; shortPlaces: number; baselineShortPlaces: number; examples: string[] } {
   const ctx = prepareContext({ sessions: data.sessions, staff: data.staff, rooms: data.rooms, config: data.config, scope: data.scope });
   const visible = new Set(data.sessions.map((s) => s.id));
   const fixedOthers = data.existing.filter((a) => !ctx.inScopeSessionIds.has(a.exam_session_id) && visible.has(a.exam_session_id));
@@ -162,9 +162,12 @@ export function validateOptimizedRows(data: WeekData, rows: SlimAssignment[]): {
   const after = evaluateTimetable(ctx, built.model, [...fixedOthers, ...(rows as unknown as Assignment[])]);
   const before = evaluateTimetable(ctx, built.model, [...fixedOthers, ...saved]);
   return {
-    ok: after.hardViolations <= before.hardViolations,
+    // never save a timetable that breaks more rules, or leaves more places empty, than the one it replaces
+    ok: after.hardViolations <= before.hardViolations && after.shortPlaces <= before.shortPlaces,
     hardViolations: after.hardViolations,
     baselineHardViolations: before.hardViolations,
+    shortPlaces: after.shortPlaces,
+    baselineShortPlaces: before.shortPlaces,
     examples: after.examples.hard,
   };
 }
