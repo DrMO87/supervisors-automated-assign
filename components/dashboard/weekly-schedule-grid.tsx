@@ -22,6 +22,10 @@ import { calculateRequiredStaff, getSessionGapMinutes } from '@/lib/algorithms/a
 import { enrichStaffWithAllowedBuildings } from '@/lib/utils/staff-medical-buildings';
 
 import type { CalendarRule } from '@/types/database.types';
+import { PeriodMiniReport } from './period-mini-report';
+import { buildPeriodReports } from '@/lib/optimizer/period-report';
+import { buildLiveConfig } from '@/lib/optimizer/live-config';
+import { useExamPeriod } from '@/lib/hooks/exam-period-context';
 
 const isOffDay = (dateStr: string, staff?: Staff, calendarRules: CalendarRule[] = []) => {
   if (!staff) return false;
@@ -105,7 +109,9 @@ export function WeeklyScheduleGrid({ weekStart }: WeeklyScheduleGridProps) {
     getAvailableStaff,
     periodFreeStaff,
     setPeriodFreeStaff,
+    rooms,
   } = useSchedulingStore();
+  const { activePeriod } = useExamPeriod();
 
   const globalDayPeriodsMap = useMemo(() => getDayUniquePeriods(examSessions), [examSessions]);
 
@@ -205,6 +211,7 @@ export function WeeklyScheduleGrid({ weekStart }: WeeklyScheduleGridProps) {
   // ── Running instances: staff in back-to-back sessions (gap ≤ 15 min) in different rooms ──
   const runningInstances = useMemo<RunningInstance[]>(() => {
     const instances: RunningInstance[] = [];
+    const seenRuns = new Set<string>();
 
     // Build a map: staffId → all sessions they are assigned to this week
     const staffSessionMap = new Map<string, ExamSessionWithRelations[]>();
@@ -214,6 +221,8 @@ export function WeeklyScheduleGrid({ weekStart }: WeeklyScheduleGridProps) {
       for (const assignment of session.assignments as any[]) {
         const sid = assignment.staff_id;
         if (!sid) continue;
+        // A Committees Supervisor walking between buildings is not "running": no envelopes, they only visit the rooms
+        if (assignment.staff?.supervision_role === 'Committees Supervisor' || assignment.role === 'Committees_Supervisor') continue;
         if (!staffSessionMap.has(sid)) staffSessionMap.set(sid, []);
         staffSessionMap.get(sid)!.push(session);
       }
@@ -246,14 +255,19 @@ export function WeeklyScheduleGrid({ weekStart }: WeeklyScheduleGridProps) {
           if (isSameRoom) continue;
 
           const gap = getSessionGapMinutes(s1, s2);
-          // Only flag zero-gap (overlapping or back-to-back with 0 min between)
-          if (gap > 0) continue;
+          // Same definition as the Dr. Mo Optimization report: 15 minutes or less between the two exams
+          if (gap > 15) continue;
 
           const b1 = getBuilding(s1);
           const b2 = getBuilding(s2);
           // Only flag cross-building — same building (even different floors) is fine
           const isCrossBuilding = b1 !== 'UNKNOWN' && b2 !== 'UNKNOWN' && b1 !== b2;
           if (!isCrossBuilding) continue;
+
+          // One person running between two rooms counts once, even if a room holds several exams at that time
+          const onceKey = `${staffId}|${s1.exam_date}|${r1 || name1}|${s1.start_time}|${r2 || name2}|${s2.start_time}`;
+          if (seenRuns.has(onceKey)) continue;
+          seenRuns.add(onceKey);
 
           const assignment = (s1.assignments as any[])?.find((a: any) => a.staff_id === staffId);
           const staffMember = assignment?.staff;
@@ -275,6 +289,31 @@ export function WeeklyScheduleGrid({ weekStart }: WeeklyScheduleGridProps) {
 
     return instances.sort((a, b) => a.date < b.date ? -1 : 1);
   }, [examSessions]);
+
+  // ── Per-period mini report: what each role needs, who exists, who is usable, and what is short ──
+  const periodReports = useMemo(() => {
+    try {
+      const startStr = format(weekStart, 'yyyy-MM-dd');
+      const endStr = format(addDays(weekStart, 6), 'yyyy-MM-dd');
+      const weekSessions = examSessions.filter((s) => s.exam_date && s.exam_date.slice(0, 10) >= startStr && s.exam_date.slice(0, 10) < endStr);
+      if (weekSessions.length === 0) return new Map();
+      const rows = weekSessions.flatMap((s) => (s.assignments || []).map((a: any) => ({ exam_session_id: s.id, staff_id: a.staff_id, role: a.role })));
+      return buildPeriodReports({
+        sessions: weekSessions as any,
+        staff: staff.filter((s) => s.availability_status === 'Available'),
+        rooms,
+        config: buildLiveConfig(systemSettings, activePeriod),
+        rows,
+        reserves: periodFreeStaff as any,
+      });
+    } catch (e) {
+      console.warn('Period report unavailable', e);
+      return new Map();
+    }
+  }, [examSessions, staff, rooms, systemSettings, activePeriod, periodFreeStaff, weekStart]);
+
+  // Staff Running counts PEOPLE (each person once, however many times they run); the moves are shown beneath it
+  const runningPeople = useMemo(() => new Set(runningInstances.map((i) => i.staffId)).size, [runningInstances]);
 
   // ── Filtered sessions ─────────────────────────────────────────────────────
   const filteredSessions = useMemo(() => {
@@ -396,7 +435,7 @@ export function WeeklyScheduleGrid({ weekStart }: WeeklyScheduleGridProps) {
         {/* ── Running Counter ── */}
         <button
           onClick={() => setIsRunningModalOpen(true)}
-          title="Click to view staff cross-building running instances (0 min gap between sessions in different buildings)"
+          title="People who run between two buildings with 15 minutes or less between exams (Committees Supervisors are not counted). Click to see each move."
           className={`rounded-lg border p-3 flex items-center gap-3 transition-all shadow-sm text-left group
             ${runningInstances.length === 0
               ? 'bg-white border-gray-200 hover:border-green-400 hover:shadow-md'
@@ -417,10 +456,10 @@ export function WeeklyScheduleGrid({ weekStart }: WeeklyScheduleGridProps) {
             <p className={`text-lg font-bold leading-tight ${
               runningInstances.length === 0 ? 'text-green-700' : 'text-red-600'
             }`}>
-              {runningInstances.length}
+              {runningPeople}
             </p>
             <p className="text-[10px] text-gray-400 leading-tight group-hover:underline">
-              {runningInstances.length === 0 ? 'All clear ✓' : 'View details ↗'}
+              {runningInstances.length === 0 ? 'All clear ✓' : `${runningInstances.length} move${runningInstances.length === 1 ? '' : 's'} · View details ↗`}
             </p>
           </div>
         </button>
@@ -608,6 +647,9 @@ export function WeeklyScheduleGrid({ weekStart }: WeeklyScheduleGridProps) {
                           {sessions.length} room{sessions.length !== 1 ? 's' : ''}
                         </span>
                       </button>
+
+                      {/* Mini report of this period */}
+                      {periodReports.get(periodKey) && <PeriodMiniReport report={periodReports.get(periodKey)!} />}
 
                       {/* Session Cards Grid */}
                       {!isPeriodCollapsed && (

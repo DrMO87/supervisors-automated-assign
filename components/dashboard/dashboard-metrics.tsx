@@ -372,9 +372,6 @@ export function DashboardMetrics({ weekStart }: { weekStart: Date }) {
       {live && (() => {
         const cap = (systemSettings?.find(s => s.setting_key === 'scheduling_constraints')?.setting_value as any)?.max_score_delta_from_average ?? 3;
         const cards = [
-          { key: 'running', label: 'Staff Running', value: live.crossBuildingMoves, icon: Footprints, bad: live.crossBuildingMoves > 0,
-            note: live.crossBuildingMoves > 0 ? 'Back-to-back shifts in two buildings (15 min or less)' : 'Nobody runs between buildings',
-            title: 'Times a person has two exams 15 minutes apart or less in different buildings' },
           { key: 'role', label: 'Outside Normal Role', value: live.actingPlacements, icon: UserCog, bad: live.actingPlacements > 0,
             note: live.actingPlacements > 0 ? 'Standing in outside their role' : 'Everyone in their own role',
             title: 'An Invigilator acting as Exam Supervisor, or an Exam Supervisor acting as Invigilator' },
@@ -386,7 +383,7 @@ export function DashboardMetrics({ weekStart }: { weekStart: Date }) {
             title: 'Most shifts minus fewest shifts among people of the same peer group' },
         ];
         return (
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
             {cards.map((c) => (
               <div key={c.key} className="bg-white rounded-xl border border-gray-200 p-4 shadow-xs flex flex-col justify-between" title={c.title}>
                 <div className="flex items-start justify-between mb-2">
