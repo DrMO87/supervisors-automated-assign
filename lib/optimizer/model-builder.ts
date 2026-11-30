@@ -150,13 +150,12 @@ export function buildSolverModel(input: BuildInput): BuiltModel {
     const pos = positions[p];
     if (!pos.cands.some(([c]) => c === si)) {
       const st = ctx.staff[si];
-      const cost = candidateCost(pos.role, st, strictRoles);
-      if (cost === null) return;
-      // The current timetable may use someone the rules no longer allow here (e.g. a health restriction added later).
-      // Keep that choice available at a heavy cost so the current timetable is a complete starting point,
-      // and so the solver moves the person only when it can.
+      // The current timetable may use someone the rules do not allow here (a health restriction added later, or a
+      // person in a role that is not theirs). Keep that choice available at a heavy cost so the current timetable
+      // is a complete starting point, and so the solver moves the person whenever it can.
+      const roleOk = candidateCost(pos.role, st, strictRoles) === 0;
       const allowed = mustExist || meta[p].groupIds.every((gid) => isAvail(si, st, groupIdx.get(gid)!));
-      pos.cands.push([si, allowed ? cost : 2]);
+      pos.cands.push([si, !roleOk ? 3 : allowed ? 0 : 2]);
     }
     seen.add(key);
     list.push([p, si]);

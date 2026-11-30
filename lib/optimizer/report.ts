@@ -13,8 +13,8 @@ const hours = (units15: number) => Number((units15 / 4).toFixed(1));
 export function buildCriteria(before: TimetableMetrics, after: TimetableMetrics): CriterionRow[] {
   return [
     { key: 'hard', group: 'rules', label: 'Hard-rule violations', hint: 'Double booking, days off, health-room limits, weekly days limit. Must be zero.', before: before.hardViolations, after: after.hardViolations },
-    { key: 'short', group: 'coverage', label: 'Places with nobody in them', hint: 'Exam Supervisors or Invigilators a room needs but does not have.', before: before.shortPlaces, after: after.shortPlaces },
-    { key: 'acting', group: 'coverage', label: 'Staff standing in outside their normal role', hint: 'An Invigilator acting as Exam Supervisor, or the other way round.', before: before.actingPlacements, after: after.actingPlacements },
+    { key: 'short', group: 'coverage', label: 'Places without a person of the right role', hint: 'Exam Supervisors or Invigilators a room needs but cannot get, because roles are never bent.', before: before.shortPlaces, after: after.shortPlaces },
+    { key: 'acting', group: 'rules', label: 'Staff placed outside their role (never allowed)', hint: 'A chemist or invigilator as Exam Supervisor, or a Teaching Assistant as Invigilator.', before: before.actingPlacements, after: after.actingPlacements },
     { key: 'cons', group: 'quality', label: 'Back-to-back shifts (adjacent periods)', before: before.consecutiveShifts, after: after.consecutiveShifts },
     { key: 'xb', group: 'quality', label: 'Back-to-back shifts in two different buildings', hint: 'Shifts 15 minutes apart or less, in different buildings.', before: before.crossBuildingMoves, after: after.crossBuildingMoves },
     { key: 'daily', group: 'quality', label: 'Shifts above the daily limit', before: before.extraDailyShifts, after: after.extraDailyShifts },
@@ -70,6 +70,9 @@ export function buildReport(args: {
   changedPlaces: number;
   totalPlaces: number;
   extraNotes: string[];
+  unstaffed?: OptimizerReport['unstaffed'];
+  shortages?: OptimizerReport['shortages'];
+  suggestions?: string[];
 }): OptimizerReport {
   const { before, after, solver } = args;
   const rows = buildCriteria(before, after);
@@ -89,6 +92,9 @@ export function buildReport(args: {
 
   return {
     verdict: args.verdict,
+    unstaffed: args.unstaffed || [],
+    shortages: args.shortages || [],
+    suggestions: args.suggestions || [],
     rows,
     cohorts: buildCohortRows(before, after),
     baseline: { score: before.score, assignmentRows: args.baselineRows, reserveCount: args.baselineReserves, source: args.baselineSource },

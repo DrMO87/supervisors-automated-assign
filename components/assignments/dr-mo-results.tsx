@@ -130,6 +130,79 @@ export function OptimizationResults(props: {
         })}
       </div>
 
+      {/* rooms that cannot be staffed without bending a role */}
+      {(() => {
+        const rooms = results.flatMap((r) => r.report.unstaffed || []);
+        const shortages = results.flatMap((r) => r.report.shortages || []);
+        const suggestions = Array.from(new Set(results.flatMap((r) => r.report.suggestions || [])));
+        if (rooms.length === 0) return null;
+        const heads = rooms.reduce((n, u) => n + u.missingHeads, 0);
+        const assists = rooms.reduce((n, u) => n + u.missingAssistants, 0);
+        return (
+          <div className="rounded-xl border border-amber-300 bg-amber-50/70 p-4 space-y-3">
+            <div>
+              <h3 className="text-sm font-bold text-amber-900 m-0">
+                {rooms.length} room{rooms.length > 1 ? 's' : ''} cannot be fully staffed without bending a role
+              </h3>
+              <p className="text-sm text-amber-900 mt-1 mb-0">
+                Roles are never changed (a chemist is never an Exam Supervisor, a Teaching Assistant is never an Invigilator), so these places stay empty instead:
+                {' '}<strong>{heads}</strong> Exam Supervisor place{heads === 1 ? '' : 's'}{assists > 0 && <> and <strong>{assists}</strong> Invigilator place{assists === 1 ? '' : 's'}</>}.
+              </p>
+            </div>
+
+            {shortages.length > 0 && (
+              <div className="overflow-x-auto rounded-lg border border-amber-200 bg-white">
+                <table className="w-full text-xs">
+                  <thead>
+                    <tr className="bg-amber-100/60 text-[11px] font-bold uppercase tracking-wider text-amber-900">
+                      <th className="text-left px-3 py-2">Period</th>
+                      <th className="text-right px-3 py-2">Rooms need (Exam Supervisors)</th>
+                      <th className="text-right px-3 py-2">Available with the role</th>
+                      <th className="text-right px-3 py-2">Rooms need (Invigilators)</th>
+                      <th className="text-right px-3 py-2">Available with the role</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {shortages.map((s) => (
+                      <tr key={`${s.date}-${s.period}`} className="border-t border-amber-100">
+                        <td className="px-3 py-1.5 text-gray-800">{s.date} · Period {s.period}</td>
+                        <td className="px-3 py-1.5 text-right tabular-nums">{s.needHeads}</td>
+                        <td className={`px-3 py-1.5 text-right tabular-nums ${s.eligibleHeads < s.needHeads ? 'font-bold text-red-600' : ''}`}>{s.eligibleHeads}</td>
+                        <td className="px-3 py-1.5 text-right tabular-nums">{s.needAssistants}</td>
+                        <td className={`px-3 py-1.5 text-right tabular-nums ${s.eligibleAssistants < s.needAssistants ? 'font-bold text-red-600' : ''}`}>{s.eligibleAssistants}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <p className="px-3 py-1.5 text-[11px] text-gray-500 border-t border-amber-100 m-0">
+                  &quot;Available&quot; counts people with the right role who are not off that day. Some of them are still unusable for a given room because they are on duty elsewhere, at their weekly days limit, or would have to run between buildings.
+                </p>
+              </div>
+            )}
+
+            {suggestions.length > 0 && (
+              <div>
+                <h4 className="text-sm font-bold text-amber-900 mb-1">How to close the gaps</h4>
+                <ul className="text-sm text-amber-900 space-y-1.5 list-disc pl-5 m-0">
+                  {suggestions.map((s) => <li key={s}>{s}</li>)}
+                </ul>
+              </div>
+            )}
+
+            <details className="text-sm">
+              <summary className="cursor-pointer font-semibold text-amber-900">Show the {rooms.length} room{rooms.length > 1 ? 's' : ''}</summary>
+              <ul className="mt-2 space-y-0.5 text-gray-800 columns-1 sm:columns-2">
+                {rooms.slice(0, 120).map((u, i) => (
+                  <li key={`${u.date}-${u.period}-${u.room}-${i}`} className="text-xs">
+                    {u.date} · P{u.period} · {u.room} — missing {[u.missingHeads > 0 && `${u.missingHeads} Exam Supervisor`, u.missingAssistants > 0 && `${u.missingAssistants} Invigilator`].filter(Boolean).join(' + ')}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          </div>
+        );
+      })()}
+
       {combined.cohorts.length > 0 && (
         <div className="rounded-xl border border-gray-200 overflow-x-auto">
           <table className="w-full text-sm">

@@ -3,7 +3,7 @@ import { decideVerdict } from './report';
 import type { SolverResult, TimetableMetrics } from './types';
 
 const metrics = (over: Partial<TimetableMetrics> = {}): TimetableMetrics => ({
-  hardViolations: 0, shortPlaces: 0, actingPlacements: 0, consecutiveShifts: 0, crossBuildingMoves: 0,
+  hardViolations: 0, shortPlaces: 0, actingPlacements: 0, unfilled: [], consecutiveShifts: 0, crossBuildingMoves: 0,
   extraDailyShifts: 0, extraDailyShifts2: 0, overHours15: 0, overHoursStaff: 0, feedingOver: 0, staffDays: 0,
   cohortsAboveCap: 0, capExcess: 0, spreadSum: 0, largestSpread: 0, imbalance: 0, cohorts: [], score: 1000,
   examples: { hard: [], consecutive: [], crossBuilding: [], short: [] },

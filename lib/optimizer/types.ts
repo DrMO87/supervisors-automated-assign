@@ -40,7 +40,7 @@ export interface SolverPosition {
   /** real start / end in minutes (a back-to-back gap is measured between the actual exams) */
   start: number;
   end: number;
-  /** [staff index, cost] cost 0 = normal role, 1 = acting outside the normal role, 2 = a place the current timetable uses but the rules no longer allow */
+  /** [staff index, cost] cost 0 = allowed, 2 = a place the current timetable uses but the rules do not allow, 3 = the current timetable uses someone in a role that is not theirs */
   cands: Array<[number, number]>;
 }
 
@@ -56,7 +56,8 @@ export interface SolverFixed {
 
 export interface SolverWeights {
   short: number;
-  acting: number;
+  /** someone placed in a role that is not theirs (never allowed; heavier than leaving the place empty) */
+  roleViolation: number;
   /** someone kept in a place the current rules do not allow (only ever from the current timetable) */
   violation: number;
   crossBuilding: number;
@@ -136,7 +137,10 @@ export interface TimetableMetrics {
   /** rule breaks that must never exist (double booking, day-off, health room, weekly days cap ...) */
   hardViolations: number;
   shortPlaces: number;
+  /** people placed in a role that is not theirs (never allowed) */
   actingPlacements: number;
+  /** rooms that lack a person of the right role, with how many of each kind are missing */
+  unfilled: Array<{ date: string; period: number; room: string; slot: number; missingHeads: number; missingAssistants: number }>;
   consecutiveShifts: number;
   crossBuildingMoves: number;
   extraDailyShifts: number;
@@ -164,8 +168,31 @@ export interface TimetableMetrics {
 
 export type OptimizerVerdict = 'better' | 'equal' | 'worse' | 'infeasible' | 'unknown';
 
+export interface UnstaffedRoom {
+  date: string;
+  period: number;
+  room: string;
+  missingHeads: number;
+  missingAssistants: number;
+}
+
+export interface SlotShortage {
+  date: string;
+  period: number;
+  needHeads: number;
+  eligibleHeads: number;
+  needAssistants: number;
+  eligibleAssistants: number;
+}
+
 export interface OptimizerReport {
   verdict: OptimizerVerdict;
+  /** rooms that cannot be staffed with people in their own role, even after optimizing */
+  unstaffed: UnstaffedRoom[];
+  /** per period: how many people the rooms need against how many eligible people exist */
+  shortages: SlotShortage[];
+  /** concrete ways to close the gaps (roles are never bent, so these change the inputs instead) */
+  suggestions: string[];
   rows: CriterionRow[];
   cohorts: CohortRow[];
   baseline: { score: number; assignmentRows: number; reserveCount: number; source: 'saved' | 'fresh' };

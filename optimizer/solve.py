@@ -60,10 +60,10 @@ def main():
             x[(p, s)] = v
             vs.append(v)
             by_staff_slot[(s, pos["slot"])].append((p, v))
-            if cost == 2:
+            if cost == 3:
+                add_obj(W["roleViolation"], v, "roleViolation")
+            elif cost == 2:
                 add_obj(W["violation"], v, "violation")
-            elif cost:
-                add_obj(W["acting"], v, "acting")
         short = m.NewIntVar(0, pos["need"], f"short{p}")
         m.Add(cp_model.LinearExpr.Sum(vs) + short == pos["need"])
         add_obj(W["short"], short, "short")

@@ -1141,7 +1141,9 @@ export function assignStaffToSession(
   const isOral = !!examSession.exam_type?.toLowerCase().includes('oral');
   const required = calculateRequiredStaff(examSession.student_count, config.ratios, isOral, examSession.exam_date, config.calendarRules);
 
-  const strictRoles = config.constraints?.enforce_strict_roles !== false;
+  // Roles are NEVER relaxed: an Invigilator is never an Exam Supervisor and an Exam Supervisor is never an Invigilator,
+  // whatever the settings say. A room that cannot be staffed within the roles is reported as a shortage instead.
+  const strictRoles = true;
   const nearPharmacy = targetRoom ? isNearPharmacy(targetRoom.room_name) : false;
 
   // Precompute the lowest effective score for each peer group among active colleagues
@@ -1315,34 +1317,6 @@ export function assignStaffToSession(
         });
       }
 
-      if (headSupervisors.length < neededHeadSupervisors) {
-        // Fallback 3b: If regular exam supervisors are exhausted, recruit available Demonstrators (Invigilator)
-        // Committees Supervisors (Lecturers) are STRICTLY excluded from entering rooms!
-        const secondaryHeadPool = emergencyStaffWithStatus.filter(
-          (s) => s.available && s.staff.supervision_role === 'Invigilator' &&
-            !isExcludedAsRunningSupervisor(s.staff.id)
-        );
-        while (headSupervisors.length < neededHeadSupervisors) {
-          const candidate = pickBest(secondaryHeadPool, headSupervisors, undefined, 'Exam Supervisor');
-          if (!candidate) break;
-          headSupervisors.push(candidate);
-          newAssignments.push({
-            id: crypto.randomUUID(),
-            exam_session_id: examSession.id,
-            staff_id: candidate.id,
-            role: 'Exam_Supervisor',
-            assigned_at: new Date().toISOString(),
-            assigned_by: null,
-            is_manual_override: false,
-          });
-          violations.push({
-            type: 'capacity',
-            message: `${candidate.name} (${candidate.supervision_role}) assigned as Acting Exam Supervisor for ${examSession.subject_name} to prevent unstaffed room`,
-            staff_id: candidate.id,
-            exam_session_id: examSession.id,
-          });
-        }
-      }
     }
 
     if (existingHeads.length + headSupervisors.length < required.headSupervisors) {
@@ -1362,7 +1336,7 @@ export function assignStaffToSession(
     const neededAssistants = Math.max(0, required.assistants - existingAssistants.length);
 
     const assistantPool = strictRoles
-      ? orderedPool.filter((s) => s.staff.supervision_role === 'Invigilator' || s.staff.supervision_role === 'Invigilator / Exam Supervisor' || isExcludedAsRunningSupervisor(s.staff.id))
+      ? orderedPool.filter((s) => s.staff.supervision_role === 'Invigilator' || s.staff.supervision_role === 'Invigilator / Exam Supervisor')
       : orderedPool.filter((s) => (s.staff.supervision_role !== 'Exam Supervisor' && s.staff.supervision_role !== 'Committees Supervisor') || isExcludedAsRunningSupervisor(s.staff.id));
 
     const configuredMaxDaily = config.constraints?.max_daily_shifts ?? 3;
@@ -1423,7 +1397,7 @@ export function assignStaffToSession(
         };
       });
       const fallbackPool = strictRoles
-        ? fallbackStaffWithStatus.filter((s) => s.available && (s.staff.supervision_role === 'Invigilator' || s.staff.supervision_role === 'Invigilator / Exam Supervisor' || isExcludedAsRunningSupervisor(s.staff.id)))
+        ? fallbackStaffWithStatus.filter((s) => s.available && (s.staff.supervision_role === 'Invigilator' || s.staff.supervision_role === 'Invigilator / Exam Supervisor'))
         : fallbackStaffWithStatus.filter((s) => s.available && ((s.staff.supervision_role !== 'Exam Supervisor' && s.staff.supervision_role !== 'Committees Supervisor') || isExcludedAsRunningSupervisor(s.staff.id)));
       
       const excludedStaff = [...excludedFromAssistants, ...newAssignments.map(a => allStaff.find(s => s.id === a.staff_id)).filter(Boolean) as Staff[]];
@@ -1460,7 +1434,7 @@ export function assignStaffToSession(
         };
       });
       const emergencyPool = strictRoles
-        ? emergencyStaffWithStatus.filter((s) => s.available && (s.staff.supervision_role === 'Invigilator' || s.staff.supervision_role === 'Invigilator / Exam Supervisor' || isExcludedAsRunningSupervisor(s.staff.id)))
+        ? emergencyStaffWithStatus.filter((s) => s.available && (s.staff.supervision_role === 'Invigilator' || s.staff.supervision_role === 'Invigilator / Exam Supervisor'))
         : emergencyStaffWithStatus.filter((s) => s.available && ((s.staff.supervision_role !== 'Exam Supervisor' && s.staff.supervision_role !== 'Committees Supervisor') || isExcludedAsRunningSupervisor(s.staff.id)));
       
       const excludedStaff = [...excludedFromAssistants, ...newAssignments.map(a => allStaff.find(s => s.id === a.staff_id)).filter(Boolean) as Staff[]];
@@ -1482,34 +1456,6 @@ export function assignStaffToSession(
         excludedStaff.push(candidate);
       }
 
-      if (assignedAssistants < neededAssistants) {
-        // Fallback 3b: If assistants are exhausted, recruit available Exam Supervisors (never Committees Supervisors!)
-        const secondaryPool = emergencyStaffWithStatus.filter(
-          (s) => s.available && s.staff.supervision_role !== 'Committees Supervisor' && !excludedStaff.some(e => e.id === s.staff.id)
-        );
-        const secEligible = sortStaffByPriority(secondaryPool.map(p => p.staff), undefined, nearPharmacy, 'Invigilator', assistantSortContext)
-          .filter(s => !excludedStaff.some(e => e.id === s.id));
-        for (let i = 0; i < secEligible.length && assignedAssistants < neededAssistants; i++) {
-          const candidate = secEligible[i];
-          newAssignments.push({
-            id: crypto.randomUUID(),
-            exam_session_id: examSession.id,
-            staff_id: candidate.id,
-            role: 'Assistant',
-            assigned_at: new Date().toISOString(),
-            assigned_by: null,
-            is_manual_override: false,
-          });
-          assignedAssistants++;
-          excludedStaff.push(candidate);
-          violations.push({
-            type: 'capacity',
-            message: `${candidate.name} (${candidate.supervision_role}) assigned as Acting Assistant for ${examSession.subject_name} to prevent unstaffed room`,
-            staff_id: candidate.id,
-            exam_session_id: examSession.id,
-          });
-        }
-      }
     }
 
     if (existingAssistants.length + assignedAssistants < required.assistants) {
@@ -2547,6 +2493,11 @@ export function equalizeWorkloadPass(
             if (a.role === 'Exam_Supervisor') {
               const role = lowest.staff.supervision_role;
               if (role !== 'Exam Supervisor' && role !== 'Invigilator / Exam Supervisor') {
+                continue;
+              }
+            } else if (a.role === 'Assistant') {
+              const role = lowest.staff.supervision_role;
+              if (role !== 'Invigilator' && role !== 'Invigilator / Exam Supervisor') {
                 continue;
               }
             } else if (a.role === 'Committees_Supervisor') {

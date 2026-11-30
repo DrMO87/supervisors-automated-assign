@@ -88,6 +88,9 @@ describe('Dr. Mo Optimization (end to end, local engine)', async () => {
     console.log('verdict', report.verdict, 'score', report.baseline.score, '->', report.optimized.score, 'changed', report.changedPlaces, '/', report.totalPlaces, report.solver);
     const hard = report.rows.find((x) => x.key === 'hard')!;
     expect(hard.after).toBe(0);
+    const roleRow = report.rows.find((x) => x.key === 'acting')!;
+    expect(roleRow.before).toBe(0); // the standard engine never bends a role
+    expect(roleRow.after).toBe(0);
     const shortRow = report.rows.find((x) => x.key === 'short')!;
     expect(shortRow.after).toBeLessThanOrEqual(shortRow.before);
     expect(report.optimized.score).toBeLessThanOrEqual(report.baseline.score);

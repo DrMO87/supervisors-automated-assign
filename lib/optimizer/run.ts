@@ -9,6 +9,7 @@ import { prepareContext, roleKind, type OptContext } from './context';
 import { evaluateTimetable } from './evaluate';
 import { buildSolverModel } from './model-builder';
 import { buildReport, decideVerdict } from './report';
+import { analyzeShortages } from './shortage';
 import type { OptimizerReport, SolverModel, SolverResult } from './types';
 
 export interface WeekData {
@@ -139,8 +140,10 @@ export async function optimizeWeek(
   if (fixedOthers.length > 0) notes.push(`${fixedOthers.length} duties outside this run (for example oral exams) were kept and respected.`);
 
   const verdict = decideVerdict(before, after, solved, picks.length);
+  const shortage = analyzeShortages(ctx, built.model, after.unfilled);
   const report = buildReport({
     verdict, before, after, solver: solved, baselineSource: source,
+    unstaffed: shortage.unstaffed, shortages: shortage.shortages, suggestions: shortage.suggestions,
     baselineRows: baseline.length, optimizedRows: rows.length,
     baselineReserves: baselineReserves.length, optimizedReserves: optimizedReserves.length,
     changedPlaces: changed, totalPlaces: built.stats.places, extraNotes: notes,

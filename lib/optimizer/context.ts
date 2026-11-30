@@ -214,24 +214,15 @@ export const isAssistRole = (r?: string | null) => r === 'Invigilator' || r === 
 export const isCommittees = (st: Staff) => st.supervision_role === 'Committees Supervisor';
 
 /**
- * Whether `st` may fill a place of this role. null = never; 0 = in their normal role; 1 = standing in
- * (an Invigilator as Exam Supervisor, or an Exam Supervisor as Assistant), which the standard engine allows
- * only to avoid an empty room.
+ * Whether `st` may fill a place of this role: 0 = yes, null = never. Roles are never relaxed: an Invigilator is
+ * never an Exam Supervisor (a chemist can never be one), and an Exam Supervisor (a Teaching Assistant) is never an
+ * Invigilator. A Demonstrator is whichever of the two the profile says.
  */
-export function candidateCost(role: PositionRole, st: Staff, strictRoles: boolean): 0 | 1 | null {
+export function candidateCost(role: PositionRole, st: Staff, _strictRoles?: boolean): 0 | null {
   if (role === 'cs') return isCommittees(st) ? 0 : null;
   if (isCommittees(st)) return null;
-  if (role === 'head') {
-    if (isHeadRole(st.supervision_role)) return 0;
-    if (st.supervision_role === 'Invigilator') return 1;
-    return null;
-  }
-  if (strictRoles) {
-    if (isAssistRole(st.supervision_role)) return 0;
-    if (st.supervision_role === 'Exam Supervisor') return 1;
-    return null;
-  }
-  return st.supervision_role === 'Exam Supervisor' ? 1 : 0;
+  if (role === 'head') return isHeadRole(st.supervision_role) ? 0 : null;
+  return isAssistRole(st.supervision_role) ? 0 : null;
 }
 
 /** The engine's own hard availability rules for one person in one room, ignoring other assignments */

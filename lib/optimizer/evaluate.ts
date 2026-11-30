@@ -64,19 +64,24 @@ export function evaluateTimetable(ctx: OptContext, model: SolverModel, rows: Ass
     if (kind === 'head') duty.head = true;
     if (g && (kind === 'head' || kind === 'assist')) {
       placements.add(`${si}|${g.id}|${kind}`);
-      const m = kind === 'head' ? heads : assists;
-      if (!m.has(g.id)) m.set(g.id, new Set());
-      m.get(g.id)!.add(si);
+      // Only people in their own role fill a place. Someone in a role that is not theirs does not count as staff.
+      if (candidateCost(kind, ctx.staff[si], strictRoles) === 0) {
+        const m = kind === 'head' ? heads : assists;
+        if (!m.has(g.id)) m.set(g.id, new Set());
+        m.get(g.id)!.add(si);
+      }
     }
   }
 
-  // ── coverage: places with nobody in them ──
+  // ── coverage: places without a person of the right role ──
   let shortPlaces = 0;
   const shortExamples: string[] = [];
+  const unfilled: TimetableMetrics['unfilled'] = [];
   for (const g of ctx.groups) {
     const missH = Math.max(0, g.need.head - (heads.get(g.id)?.size || 0));
     const missA = Math.max(0, g.need.assist - (assists.get(g.id)?.size || 0));
     if (missH + missA > 0) {
+      unfilled.push({ date: ctx.slots[g.slot].date, period: ctx.slots[g.slot].period, room: g.roomName || 'Room', slot: g.slot, missingHeads: missH, missingAssistants: missA });
       shortPlaces += missH + missA;
       if (shortExamples.length < EXAMPLE_LIMIT) shortExamples.push(`${g.roomName || 'Room'} · ${slotLabel(g.slot)} · missing ${missH + missA}`);
     }
@@ -93,7 +98,10 @@ export function evaluateTimetable(ctx: OptContext, model: SolverModel, rows: Ass
     const g = ctx.groups.find((x) => x.id === gid)!;
     const st = ctx.staff[si];
     if (!isStaticallyAvailable(ctx, st, g)) noteHard(`${nameOf(si)} · ${g.roomName || 'Room'} · ${slotLabel(g.slot)} · not allowed (day off, role or room restriction)`);
-    if (candidateCost(kind as 'head' | 'assist' | 'cs', st, strictRoles) === 1) acting++;
+    if (kind !== 'cs' && candidateCost(kind as 'head' | 'assist', st, strictRoles) === null) {
+      acting++;
+      noteHard(`${nameOf(si)} · ${g.roomName || 'Room'} · ${slotLabel(g.slot)} · placed as ${kind === 'head' ? 'Exam Supervisor' : 'Invigilator'} but their role is ${st.supervision_role} (never allowed)`);
+    }
   }
 
   const slotsByDay = ctx.days.map((d) => d.slots);
@@ -203,9 +211,9 @@ export function evaluateTimetable(ctx: OptContext, model: SolverModel, rows: Ass
   }
 
   const score =
-    W.violation * hard +
+    W.violation * (hard - acting) +
     W.short * shortPlaces +
-    W.acting * acting +
+    W.roleViolation * acting +
     W.crossBuilding * crossBuilding +
     W.capExcess * capExcess +
     W.spread * spreadSum +
@@ -220,6 +228,7 @@ export function evaluateTimetable(ctx: OptContext, model: SolverModel, rows: Ass
     hardViolations: hard,
     shortPlaces,
     actingPlacements: acting,
+    unfilled,
     consecutiveShifts: consecutive,
     crossBuildingMoves: crossBuilding,
     extraDailyShifts: extra,
