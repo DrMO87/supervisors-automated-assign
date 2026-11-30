@@ -18,6 +18,8 @@ import { startOfWeek } from 'date-fns';
 import { generateAssignmentReport, downloadFile, parseScheduleImportCSV } from '@/lib/utils/csv-helpers';
 import { getPeriodFromTime, getSessionPeriod, areSessionsInSamePeriod, timesOverlap } from '@/types/database.types';
 import { useExamPeriod } from '@/lib/hooks/exam-period-context';
+import { DrMoModal } from '@/components/assignments/dr-mo-modal';
+import { useDrMoAvailability } from '@/components/assignments/use-dr-mo';
 
 export default function DashboardPage() {
   const { activePeriod } = useExamPeriod();
@@ -43,6 +45,11 @@ export default function DashboardPage() {
   const [isRestoring, setIsRestoring] = useState(false);
   const [isSwapModalOpen, setIsSwapModalOpen] = useState(false);
   const [isMobileStaffOpen, setIsMobileStaffOpen] = useState(false);
+  // Dr. Mo Optimization (super administrators, local version): opens by its button, or right after Auto Assign
+  const drMoStatus = useDrMoAvailability();
+  const [isDrMoOpen, setIsDrMoOpen] = useState(false);
+  const [drMoAutoRun, setDrMoAutoRun] = useState(false);
+  const [drMoIntro, setDrMoIntro] = useState<string | undefined>(undefined);
 
   // Calculate the 6 working days of the week starting from currentWeekStart
   const weekDates = Array.from({ length: 6 }).map((_, i) => {
@@ -132,10 +139,17 @@ export default function DashboardPage() {
 
       setAssignFreeResult(data.message || `Successfully assigned!`);
 
-      // Reload page to reflect changes
-      setTimeout(() => {
-        window.location.reload();
-      }, 2000);
+      if (drMoStatus.state === 'ready') {
+        // Scheduling is done: run Dr. Mo Optimization on this week and show its report. The page refreshes when the window closes.
+        setDrMoIntro(data.message || 'Auto-assignment finished.');
+        setDrMoAutoRun(true);
+        setIsDrMoOpen(true);
+      } else {
+        // Reload page to reflect changes
+        setTimeout(() => {
+          window.location.reload();
+        }, 2000);
+      }
     } catch (error: any) {
       console.error('Assignment error:', error);
       alert(error.message || 'Failed to auto-assign');
@@ -506,6 +520,17 @@ export default function DashboardPage() {
                     {isAssigning ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
                     Auto Assign
                   </button>
+                  {drMoStatus.state !== 'hidden' && drMoStatus.state !== 'loading' && (
+                    <button
+                      onClick={() => { setDrMoIntro(undefined); setDrMoAutoRun(false); setIsDrMoOpen(true); }}
+                      disabled={getSessionsByWeek(currentWeekStart).length === 0}
+                      title="Optimize this week's assignments: fairer workload, fewer staff running between buildings"
+                      className="flex items-center gap-1.5 px-3 py-2 bg-indigo-800 text-white text-xs font-semibold hover:bg-indigo-900 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                    >
+                      <Sparkles className="w-3.5 h-3.5 text-gold-300" />
+                      Dr. Mo Optimization
+                    </button>
+                  )}
                   <button
                     onClick={handleResetWeek}
                     disabled={isResetting || getSessionsByWeek(currentWeekStart).length === 0}
@@ -556,6 +581,18 @@ export default function DashboardPage() {
           <AiQueryBox weekStart={currentWeekStart} />
 
           <WeeklyScheduleGrid weekStart={currentWeekStart} />
+
+          <DrMoModal
+            open={isDrMoOpen}
+            weekStart={weekDates[0]}
+            autoRun={drMoAutoRun}
+            intro={drMoIntro}
+            onClose={(applied) => {
+              setIsDrMoOpen(false);
+              // after Auto Assign the schedule changed even if nothing was optimized, so always refresh then
+              if (applied || drMoAutoRun) window.location.reload();
+            }}
+          />
         </div>
 
         {/* The fixed Sidebar - Desktop */}

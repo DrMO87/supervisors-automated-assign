@@ -149,12 +149,22 @@ export async function optimizeWeek(
   return { report, optimized: { assignments: rows, reserves: optimizedReserves } };
 }
 
-/** Re-checks a timetable sent back by the browser before it is saved: the hard rules must hold */
-export function validateOptimizedRows(data: WeekData, rows: SlimAssignment[]): { ok: boolean; hardViolations: number; examples: string[] } {
+/**
+ * Re-checks a timetable sent back by the browser before it is saved. It may not break more hard rules than the
+ * timetable it replaces (the saved one can already break some, e.g. after a health restriction was added later).
+ */
+export function validateOptimizedRows(data: WeekData, rows: SlimAssignment[]): { ok: boolean; hardViolations: number; baselineHardViolations: number; examples: string[] } {
   const ctx = prepareContext({ sessions: data.sessions, staff: data.staff, rooms: data.rooms, config: data.config, scope: data.scope });
   const visible = new Set(data.sessions.map((s) => s.id));
   const fixedOthers = data.existing.filter((a) => !ctx.inScopeSessionIds.has(a.exam_session_id) && visible.has(a.exam_session_id));
-  const built = buildSolverModel({ ctx, baseline: [], fixedOthers, manual: [], timeLimitSec: 5 });
-  const metrics = evaluateTimetable(ctx, built.model, [...fixedOthers, ...(rows as unknown as Assignment[])]);
-  return { ok: metrics.hardViolations === 0, hardViolations: metrics.hardViolations, examples: metrics.examples.hard };
+  const saved = data.existing.filter((a) => ctx.inScopeSessionIds.has(a.exam_session_id));
+  const built = buildSolverModel({ ctx, baseline: saved, fixedOthers, manual: [], timeLimitSec: 5 });
+  const after = evaluateTimetable(ctx, built.model, [...fixedOthers, ...(rows as unknown as Assignment[])]);
+  const before = evaluateTimetable(ctx, built.model, [...fixedOthers, ...saved]);
+  return {
+    ok: after.hardViolations <= before.hardViolations,
+    hardViolations: after.hardViolations,
+    baselineHardViolations: before.hardViolations,
+    examples: after.examples.hard,
+  };
 }

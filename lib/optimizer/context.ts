@@ -42,6 +42,9 @@ export interface GroupInfo {
   building: string;
   isOral: boolean;
   students: number;
+  /** real start / end (minutes) of the exams in this room, used for exact back-to-back gaps */
+  start: number;
+  end: number;
   need: { head: number; assist: number };
 }
 
@@ -54,6 +57,7 @@ export interface OptContext {
   slots: SlotInfo[];
   days: DayInfo[];
   slotOfSession: Map<string, number>;
+  sessionTimes: Map<string, { start: number; end: number }>;
   roomOfSession: Map<string, Room | null>;
   groups: GroupInfo[];
   groupOfSession: Map<string, GroupInfo>;
@@ -150,6 +154,11 @@ export function prepareContext(input: PrepareInput): OptContext {
 
   // ── room groups with their staffing requirement (same formula as the engine) ──
   const sessionById = new Map(sessions.map((s) => [s.id, s]));
+  const sessionTimes = new Map<string, { start: number; end: number }>();
+  for (const s of sessions) {
+    const start = toMin(s.start_time);
+    sessionTimes.set(s.id, { start, end: s.end_time ? toMin(s.end_time) : start + 120 });
+  }
   const groups: GroupInfo[] = [];
   const groupOfSession = new Map<string, GroupInfo>();
   roomGroups.forEach((g, i) => {
@@ -169,6 +178,8 @@ export function prepareContext(input: PrepareInput): OptContext {
       building: getRoomBuilding(room, room?.room_name || (sample as any).room_name),
       isOral,
       students: g.total_students,
+      start: Math.min(...g.session_ids.map((id) => sessionTimes.get(id)!.start)),
+      end: Math.max(...g.session_ids.map((id) => sessionTimes.get(id)!.end)),
       need: { head: req.headSupervisors, assist: req.assistants },
     };
     groups.push(info);
@@ -184,6 +195,7 @@ export function prepareContext(input: PrepareInput): OptContext {
     slots,
     days,
     slotOfSession,
+    sessionTimes,
     roomOfSession,
     groups,
     groupOfSession,

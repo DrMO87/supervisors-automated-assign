@@ -43,7 +43,7 @@ export async function POST(request: NextRequest) {
     }
     const check = validateOptimizedRows(data, submitted);
     if (!check.ok) {
-      throw new HttpError(`The timetable breaks ${check.hardViolations} hard rule(s) and was not saved. ${check.examples[0] || ''}`.trim(), 422);
+      throw new HttpError(`The timetable breaks ${check.hardViolations} hard rule(s), more than the saved one (${check.baselineHardViolations}), so it was not saved. ${check.examples[0] || ''}`.trim(), 422);
     }
 
     try {

@@ -60,7 +60,9 @@ def main():
             x[(p, s)] = v
             vs.append(v)
             by_staff_slot[(s, pos["slot"])].append((p, v))
-            if cost:
+            if cost == 2:
+                add_obj(W["violation"], v, "violation")
+            elif cost:
                 add_obj(W["acting"], v, "acting")
         short = m.NewIntVar(0, pos["need"], f"short{p}")
         m.Add(cp_model.LinearExpr.Sum(vs) + short == pos["need"])
@@ -75,7 +77,7 @@ def main():
     # ── fixed duties (committees supervisors, anything outside the optimised scope) ──────
     fixed_slots = defaultdict(dict)  # s -> {slot: set(buildings)}
     for f in M["fixed"]:
-        fixed_slots[f["s"]].setdefault(f["slot"], set()).add(f["building"])
+        fixed_slots[f["s"]].setdefault(f["slot"], set()).add((f["building"], f["start"], f["end"]))
 
     staff_slots = defaultdict(set)
     for (s, t) in by_staff_slot:
@@ -184,45 +186,48 @@ def main():
                     add_obj(W["consecutive"], c, "consecutive")
 
     # ── back-to-back shifts in two different buildings ─────────────────────────────────────
-    building_ind = {}
+    # The gap is measured between the ACTUAL exams (end of the first room, start of the next room), not between
+    # whole periods, because two rooms of one period can end at different times.
+    def pieces(s, t):
+        """(building, start, end, var-or-1) for everything s may do in slot t"""
+        out = [(b, st, en, 1) for (b, st, en) in fixed_slots.get(s, {}).get(t, set())]
+        for (p, v) in by_staff_slot.get((s, t), []):
+            out.append((positions[p]["building"], positions[p]["start"], positions[p]["end"], v))
+        return out
 
-    def indicator(s, t, bld):
-        key = (s, t, bld)
-        if key in building_ind:
-            return building_ind[key]
-        if bld in fixed_slots.get(s, {}).get(t, set()):
-            building_ind[key] = 1
+    def any_of(items):
+        if any(not is_var(i) for i in items):
             return 1
-        vs = [v for (p, v) in by_staff_slot.get((s, t), []) if positions[p]["building"] == bld]
-        if not vs:
-            building_ind[key] = 0
-        elif len(vs) == 1:
-            building_ind[key] = vs[0]
-        else:
-            b = m.NewBoolVar("")
-            for v in vs:
-                m.Add(b >= v)
-            building_ind[key] = b
-        return building_ind[key]
+        if len(items) == 1:
+            return items[0]
+        b = m.NewBoolVar("")
+        for i in items:
+            m.Add(b >= i)
+        return b
 
-    def buildings_at(s, t):
-        out = set(fixed_slots.get(s, {}).get(t, set()))
-        for (p, _) in by_staff_slot.get((s, t), []):
-            out.add(positions[p]["building"])
-        return {b for b in out if b != "UNKNOWN"}
+    side_cache = {}
+
+    def side(s, t, which):
+        key = (s, t, which)
+        if key not in side_cache:
+            groups = defaultdict(list)
+            for (bd, st, en, v) in pieces(s, t):
+                groups[(bd, en if which == "end" else st)].append(v)
+            side_cache[key] = {k: any_of(v) for k, v in groups.items()}
+        return side_cache[key]
 
     for a, b in M["tight"]:
         for s in staff_slots:
             if (s, a) not in occ or (s, b) not in occ:
                 continue
-            ba, bb = buildings_at(s, a), buildings_at(s, b)
             terms = []
-            for x1 in ba:
-                for x2 in bb:
-                    if x1 == x2:
+            for (b1, e1), i1 in side(s, a, "end").items():
+                if b1 == "UNKNOWN":
+                    continue
+                for (b2, s2), i2 in side(s, b, "start").items():
+                    if b2 == "UNKNOWN" or b1 == b2:
                         continue
-                    i1, i2 = indicator(s, a, x1), indicator(s, b, x2)
-                    if is_var(i1) or is_var(i2):
+                    if 0 <= s2 - e1 <= 15 and (is_var(i1) or is_var(i2)):
                         terms.append((i1, i2))
             if not terms:
                 continue
@@ -232,23 +237,21 @@ def main():
             add_obj(W["crossBuilding"], viol, "crossBuilding")
 
     # ── an Exam Supervisor who just left a room cannot open the next one as Exam Supervisor ─
-    head_sum = {}
-
-    def head_total(s, a):
-        key = (s, a)
-        if key not in head_sum:
-            vs = [x[(p, s)] for (p, _) in head_pos_at.get(a, []) if (p, s) in x]
-            head_sum[key] = cp_model.LinearExpr.Sum(vs) if vs else None
-        return head_sum[key]
-
     for a, b in M["tight"]:
+        heads_a = head_pos_at.get(a, [])
         for (q, room_q) in head_pos_at.get(b, []):
+            sq = positions[q]["start"]
+            blockers = [p for (p, r) in heads_a if r != room_q and 0 <= sq - positions[p]["end"] <= 15]
+            if not blockers:
+                continue
             for s, _ in positions[q]["cands"]:
-                ht = head_total(s, a)
-                if ht is None:
-                    continue
-                same = [x[(p, s)] for (p, r) in head_pos_at.get(a, []) if r == room_q and (p, s) in x]
-                m.Add(x[(q, s)] + ht - (cp_model.LinearExpr.Sum(same) if same else 0) <= 1)
+                terms = [x[(p, s)] for p in blockers if (p, s) in x]
+                if terms:
+                    # heavily penalised rather than forbidden: the timetable being improved may already break it,
+                    # and it must still be a complete starting point for the search
+                    hv = m.NewBoolVar("")
+                    m.Add(hv >= x[(q, s)] + cp_model.LinearExpr.Sum(terms) - 1)
+                    add_obj(W["violation"], hv, "violation")
 
     # ── fairness inside each peer group ────────────────────────────────────────────────────
     load = {}
@@ -281,10 +284,36 @@ def main():
 
     # ── warm start from the current timetable ──────────────────────────────────────────────
     hinted = {(p, s) for p, s in M["hint"]}
-    for key, v in x.items():
-        m.AddHint(v, 1 if key in hinted else 0)
-
+    # Stability: among equally good timetables, prefer the one that moves the fewest people from the current one.
+    # Tiny on purpose (it only breaks ties; it never outweighs a real improvement).
+    for key in hinted:
+        if key in x:
+            add_obj(50, 1 - x[key], "change")
     m.Minimize(cp_model.LinearExpr.Sum(obj))
+
+    # A partial hint (only the who-fills-what variables) is often not completed by the search, and the search then
+    # starts from an empty timetable. So first complete it: fix the current timetable, let the solver work out every
+    # helper variable, and hand the COMPLETE solution back as the hint. If the current timetable cannot be completed
+    # (it should always be possible), fall back to the partial hint.
+    started_with_current = False
+    if hinted:
+        lits = [v if key in hinted else v.Not() for key, v in x.items()]
+        m.AddAssumptions(lits)
+        s0 = cp_model.CpSolver()
+        s0.parameters.max_time_in_seconds = max(5.0, min(60.0, LIMIT * 0.25))
+        s0.parameters.num_workers = 8
+        s0.parameters.stop_after_first_solution = True
+        st0 = s0.Solve(m)
+        m.ClearAssumptions()
+        if st0 in (cp_model.OPTIMAL, cp_model.FEASIBLE):
+            m.ClearHints()
+            for i in range(len(m.Proto().variables)):
+                var = m.GetIntVarFromProtoIndex(i)
+                m.AddHint(var, s0.Value(var))
+            started_with_current = True
+    if not started_with_current:
+        for key, v in x.items():
+            m.AddHint(v, 1 if key in hinted else 0)
 
     class Trace(cp_model.CpSolverSolutionCallback):
         def __init__(self, t0):
@@ -299,6 +328,8 @@ def main():
     sv.parameters.num_workers = int(os.environ.get("OPTIMIZER_WORKERS") or min(8, os.cpu_count() or 4))
     sv.parameters.relative_gap_limit = 0.001
     sv.parameters.random_seed = 1
+    sv.parameters.repair_hint = True
+    sv.parameters.hint_conflict_limit = 5_000_000  # let the search finish the current timetable before anything else
     tr = Trace(time.time())
     st = sv.Solve(m, tr)
     name = sv.StatusName(st)

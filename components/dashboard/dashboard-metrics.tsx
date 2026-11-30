@@ -7,10 +7,15 @@ import { format, addDays } from 'date-fns';
 import { AlertCircle, CheckCircle2, Users, LayoutDashboard, Calendar as CalendarIcon } from 'lucide-react';
 import { ResponsiveContainer, AreaChart, Area, Tooltip, LabelList } from 'recharts';
 import { ScheduleHealthModal, ScheduleHealthDiagnostics } from './schedule-health-modal';
+import { Footprints, ShieldAlert, Scale, UserCog } from 'lucide-react';
+import { buildAssignRunSettings } from '@/lib/algorithms/assign-config';
+import { computeLiveMetrics } from '@/lib/optimizer/live-metrics';
+import { useExamPeriod } from '@/lib/hooks/exam-period-context';
 import { FairnessReportModal } from './fairness-report-modal';
 
 export function DashboardMetrics({ weekStart }: { weekStart: Date }) {
-  const { examSessions, conflicts, staff, staffingRatios, systemSettings, periodFreeStaff } = useSchedulingStore();
+  const { examSessions, conflicts, staff, rooms, staffingRatios, systemSettings, periodFreeStaff } = useSchedulingStore();
+  const { activePeriod } = useExamPeriod();
   const [isHealthModalOpen, setIsHealthModalOpen] = useState(false);
   const [isFairnessModalOpen, setIsFairnessModalOpen] = useState(false);
 
@@ -199,6 +204,40 @@ export function DashboardMetrics({ weekStart }: { weekStart: Date }) {
     };
   }, [examSessions, conflicts, staff, weekStart, staffingRatios, systemSettings]);
 
+  // The same measurements as the Dr. Mo Optimization report, for the timetable saved for this week, so the
+  // counters move as soon as an assignment run, an optimization or a manual edit changes the schedule.
+  const live = useMemo(() => {
+    const startStr = format(weekStart, 'yyyy-MM-dd');
+    const endStr = format(addDays(weekStart, 6), 'yyyy-MM-dd');
+    const weekSessions = examSessions.filter(
+      (s) => s.exam_date && s.exam_date.slice(0, 10) >= startStr && s.exam_date.slice(0, 10) < endStr
+    );
+    const rows = weekSessions.flatMap((s) =>
+      (s.assignments || []).map((a) => ({ id: a.id, exam_session_id: s.id, staff_id: a.staff_id, role: a.role }))
+    );
+    if (weekSessions.length === 0 || rows.length === 0) return null;
+    try {
+      const get = (key: string) => systemSettings.find((x) => x.setting_key === key)?.setting_value as any;
+      const settings = buildAssignRunSettings({
+        body: { assignmentScope: activePeriod?.semester_type === 'Midterm' ? 'midterm' : 'all' },
+        activePeriod,
+        savedConstraints: get('scheduling_constraints'),
+        savedRatios: get('staffing_ratios'),
+        calendarRules: get('calendar_rules'),
+      });
+      return computeLiveMetrics({
+        sessions: weekSessions as any,
+        staff: staff.filter((s) => s.availability_status === 'Available'),
+        rooms,
+        config: settings.config,
+        rows: rows as any,
+      });
+    } catch (e) {
+      console.warn('Live metrics unavailable', e);
+      return null;
+    }
+  }, [examSessions, staff, rooms, systemSettings, weekStart, activePeriod]);
+
   if (metrics.totalSessions === 0) return null;
 
   return (
@@ -328,6 +367,43 @@ export function DashboardMetrics({ weekStart }: { weekStart: Date }) {
           </div>
         </div>
       </div>
+
+      {/* Quality counters (same measurements as the Dr. Mo Optimization report) */}
+      {live && (() => {
+        const cap = (systemSettings?.find(s => s.setting_key === 'scheduling_constraints')?.setting_value as any)?.max_score_delta_from_average ?? 3;
+        const cards = [
+          { key: 'running', label: 'Staff Running', value: live.crossBuildingMoves, icon: Footprints, bad: live.crossBuildingMoves > 0,
+            note: live.crossBuildingMoves > 0 ? 'Back-to-back shifts in two buildings (15 min or less)' : 'Nobody runs between buildings',
+            title: 'Times a person has two exams 15 minutes apart or less in different buildings' },
+          { key: 'role', label: 'Outside Normal Role', value: live.actingPlacements, icon: UserCog, bad: live.actingPlacements > 0,
+            note: live.actingPlacements > 0 ? 'Standing in outside their role' : 'Everyone in their own role',
+            title: 'An Invigilator acting as Exam Supervisor, or an Exam Supervisor acting as Invigilator' },
+          { key: 'rules', label: 'Rule Issues', value: live.hardViolations, icon: ShieldAlert, bad: live.hardViolations > 0,
+            note: live.hardViolations > 0 ? 'Days off, room limits, double booking' : 'No hard rule is broken',
+            title: 'Double booking, days off, health-room limits and the weekly days limit' },
+          { key: 'gap', label: 'Workload Gap', value: live.largestSpread, icon: Scale, bad: live.largestSpread > cap,
+            note: `Largest gap in a peer group (cap ${cap})`,
+            title: 'Most shifts minus fewest shifts among people of the same peer group' },
+        ];
+        return (
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+            {cards.map((c) => (
+              <div key={c.key} className="bg-white rounded-xl border border-gray-200 p-4 shadow-xs flex flex-col justify-between" title={c.title}>
+                <div className="flex items-start justify-between mb-2">
+                  <div>
+                    <p className="text-xs font-bold text-gray-500 uppercase tracking-wider">{c.label}</p>
+                    <h3 className="text-2xl font-display font-bold text-gray-900 mt-1">{c.value}</h3>
+                  </div>
+                  <div className={`p-2 rounded-lg ${c.bad ? 'bg-amber-100 text-amber-600' : 'bg-emerald-100 text-emerald-600'}`}>
+                    <c.icon className="w-5 h-5" />
+                  </div>
+                </div>
+                <p className={`text-xs mt-auto ${c.bad ? 'text-amber-700 font-medium' : 'text-gray-500'}`}>{c.note}</p>
+              </div>
+            ))}
+          </div>
+        );
+      })()}
 
       {/* Schedule Health Audit & Diagnostics Modal */}
       <ScheduleHealthModal

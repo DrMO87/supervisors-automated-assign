@@ -50,7 +50,6 @@ export function decideVerdict(before: TimetableMetrics, after: TimetableMetrics,
   if (solver.status === 'INFEASIBLE') return 'infeasible';
   if (picks === 0 && solver.status !== 'OPTIMAL' && solver.status !== 'FEASIBLE') return 'unknown';
   if (after.hardViolations > before.hardViolations) return 'worse';
-  if (after.hardViolations < before.hardViolations) return 'better';
   if (after.score < before.score) return 'better';
   if (after.score > before.score) return 'worse';
   return 'equal';

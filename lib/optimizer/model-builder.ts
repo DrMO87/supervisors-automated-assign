@@ -55,10 +55,11 @@ export function buildSolverModel(input: BuildInput): BuiltModel {
     const room = ctx.roomOfSession.get(a.exam_session_id) ?? null;
     const building = g ? g.building : getRoomBuilding(room, room?.room_name);
     const head = kind === 'head';
-    const key = `${s}|${slot}|${building}|${head ? 1 : 0}`;
+    const times = ctx.sessionTimes.get(a.exam_session_id) || { start: ctx.slots[slot].start, end: ctx.slots[slot].end };
+    const key = `${s}|${slot}|${building}|${head ? 1 : 0}|${times.start}|${times.end}`;
     if (fixedSeen.has(key)) return;
     fixedSeen.add(key);
-    fixed.push({ s, slot, building, head });
+    fixed.push({ s, slot, building, start: times.start, end: times.end, head });
     fixedStaff.add(s);
   };
   for (const a of fixedOthers) addFixed(a, roleKind(a.role));
@@ -93,7 +94,7 @@ export function buildSolverModel(input: BuildInput): BuiltModel {
       });
       posIndex.set(`${g.id}|${role}`, positions.length);
       meta.push({ groupIds: [g.id], role });
-      positions.push({ groupId: g.id, role, need, slot: g.slot, building: g.building, room: g.roomName, cands });
+      positions.push({ groupId: g.id, role, need, slot: g.slot, building: g.building, room: g.roomName, start: g.start, end: g.end, cands });
     });
   });
 
@@ -125,7 +126,11 @@ export function buildSolverModel(input: BuildInput): BuiltModel {
     for (const gid of gids) csPosOfGroup.set(gid, p);
     posIndex.set(`cs${p}`, p);
     meta.push({ groupIds: gids, role: 'cs' });
-    positions.push({ groupId: first.id, role: 'cs', need: 1, slot: first.slot, building: first.building, room: first.roomName, cands });
+    const blockGroups = gids.map((gid) => ctx.groups[groupIdx.get(gid)!]);
+    positions.push({
+      groupId: first.id, role: 'cs', need: 1, slot: first.slot, building: first.building, room: first.roomName,
+      start: Math.min(...blockGroups.map((x) => x.start)), end: Math.max(...blockGroups.map((x) => x.end)), cands,
+    });
   }
 
   // ── hint (the current timetable) and forced places (manual overrides) ──
@@ -147,8 +152,11 @@ export function buildSolverModel(input: BuildInput): BuiltModel {
       const st = ctx.staff[si];
       const cost = candidateCost(pos.role, st, strictRoles);
       if (cost === null) return;
-      if (!mustExist && !meta[p].groupIds.every((gid) => isAvail(si, st, groupIdx.get(gid)!))) return;
-      pos.cands.push([si, cost]);
+      // The current timetable may use someone the rules no longer allow here (e.g. a health restriction added later).
+      // Keep that choice available at a heavy cost so the current timetable is a complete starting point,
+      // and so the solver moves the person only when it can.
+      const allowed = mustExist || meta[p].groupIds.every((gid) => isAvail(si, st, groupIdx.get(gid)!));
+      pos.cands.push([si, allowed ? cost : 2]);
     }
     seen.add(key);
     list.push([p, si]);
@@ -238,4 +246,50 @@ export function buildSolverModel(input: BuildInput): BuiltModel {
 /** Everyone who counts in the fairness comparison: available, with working days, and able to work this week */
 export function fairnessMembers(model: SolverModel): Map<string, Set<number>> {
   return new Map(model.cohorts.map((c) => [c.name, new Set(c.members)]));
+}
+
+/**
+ * A model with everything the evaluator needs (staff limits, peer groups, rules) but no places to fill and no
+ * candidate lists, so it is cheap. Used for the live counters on the schedule screen.
+ */
+export function buildEvalModel(ctx: OptContext): SolverModel {
+  const constraints = ctx.config.constraints;
+  const staff = ctx.staff.map((st) => {
+    const fm = st.is_feeding_mother && st.feeding_mother_days > 0 ? getFeedingMotherEarlyLeaveDays(st) : null;
+    return {
+      id: st.id,
+      cohort: cohortOf(st),
+      maxDays: maxDaysPerWeek(st, ctx.config),
+      limit15: Math.floor(weeklyMinutesLimit(st, ctx.config) / 15),
+      feedAllow: fm ? Math.max(fm.maxDays2h, fm.maxDays1h) : -1,
+    };
+  });
+  const cohortMap = new Map<string, number[]>();
+  ctx.staff.forEach((st, si) => {
+    if (st.availability_status !== 'Available' || (st.working_days?.length || 0) === 0) return;
+    const name = cohortOf(st);
+    if (!cohortMap.has(name)) cohortMap.set(name, []);
+    cohortMap.get(name)!.push(si);
+  });
+  const policy = constraints.consecutive_shifts_policy || (!constraints.allow_consecutive_shifts ? 'avoid' : 'allow');
+  return {
+    timeLimit: 0,
+    rules: {
+      maxDailyShifts: constraints.max_daily_shifts ?? 2,
+      consecutivePolicy: policy as 'allow' | 'avoid' | 'strictly_prevent',
+      spreadCap: constraints.max_score_delta_from_average ?? 3,
+    },
+    weights: OPTIMIZER_WEIGHTS,
+    days: ctx.days.map((d) => ({ date: d.date, week: d.week, slots: d.slots })),
+    slots: [],
+    concurrent: ctx.concurrent,
+    tight: ctx.tight,
+    adjacent: ctx.adjacent,
+    staff,
+    cohorts: [...cohortMap.entries()].map(([name, members]) => ({ name, members })),
+    positions: [],
+    fixed: [],
+    forced: [],
+    hint: [],
+  };
 }

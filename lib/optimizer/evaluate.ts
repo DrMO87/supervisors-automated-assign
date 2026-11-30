@@ -12,6 +12,8 @@ import { OPTIMIZER_WEIGHTS } from './weights';
 
 interface Duty {
   building: string;
+  start: number;
+  end: number;
   rooms: Set<string>;
   head: boolean;
   committees: boolean;
@@ -48,8 +50,11 @@ export function evaluateTimetable(ctx: OptContext, model: SolverModel, rows: Ass
     const building = g ? g.building : getRoomBuilding(room, room?.room_name);
     if (!duties.has(si)) duties.set(si, new Map());
     const perStaff = duties.get(si)!;
-    if (!perStaff.has(slot)) perStaff.set(slot, { building, rooms: new Set(), head: false, committees: false });
+    if (!perStaff.has(slot)) perStaff.set(slot, { building, start: Infinity, end: -Infinity, rooms: new Set(), head: false, committees: false });
     const duty = perStaff.get(slot)!;
+    const times = ctx.sessionTimes.get(a.exam_session_id) || { start: ctx.slots[slot].start, end: ctx.slots[slot].end };
+    duty.start = Math.min(duty.start, times.start);
+    duty.end = Math.max(duty.end, times.end);
     if (kind === 'committees') {
       duty.committees = true;
       if (g) placements.add(`${si}|${g.id}|cs`);
@@ -160,6 +165,9 @@ export function evaluateTimetable(ctx: OptContext, model: SolverModel, rows: Ass
       const da = perSlot.get(a);
       const db = perSlot.get(b);
       if (!da || !db) continue;
+      // the gap is measured between the actual exams, not between the whole periods
+      const gap = db.start - da.end;
+      if (gap < 0 || gap > 15) continue;
       if (da.building !== 'UNKNOWN' && db.building !== 'UNKNOWN' && da.building !== db.building) {
         crossBuilding++;
         if (xbExamples.length < EXAMPLE_LIMIT) xbExamples.push(`${nameOf(si)} · ${slotLabel(a)} ${da.building} → P${ctx.slots[b].period} ${db.building}`);
@@ -195,6 +203,7 @@ export function evaluateTimetable(ctx: OptContext, model: SolverModel, rows: Ass
   }
 
   const score =
+    W.violation * hard +
     W.short * shortPlaces +
     W.acting * acting +
     W.crossBuilding * crossBuilding +

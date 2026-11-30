@@ -37,7 +37,10 @@ export interface SolverPosition {
   slot: number;
   building: string;
   room: string;
-  /** [staff index, cost] cost 0 = normal role, 1 = acting outside the normal role */
+  /** real start / end in minutes (a back-to-back gap is measured between the actual exams) */
+  start: number;
+  end: number;
+  /** [staff index, cost] cost 0 = normal role, 1 = acting outside the normal role, 2 = a place the current timetable uses but the rules no longer allow */
   cands: Array<[number, number]>;
 }
 
@@ -45,6 +48,8 @@ export interface SolverFixed {
   s: number;
   slot: number;
   building: string;
+  start: number;
+  end: number;
   /** true when this fixed duty is an Exam Supervisor (head) duty */
   head: boolean;
 }
@@ -52,6 +57,8 @@ export interface SolverFixed {
 export interface SolverWeights {
   short: number;
   acting: number;
+  /** someone kept in a place the current rules do not allow (only ever from the current timetable) */
+  violation: number;
   crossBuilding: number;
   capExcess: number;
   spread: number;

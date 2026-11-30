@@ -4,8 +4,9 @@ import type { SolverWeights } from './types';
 // comparison is like for like. A bigger weight means the problem matters more.
 export const OPTIMIZER_WEIGHTS: SolverWeights = {
   short: 1_000_000, // a place with nobody in it
-  acting: 20_000, // someone standing in outside their normal role
-  crossBuilding: 30_000, // back-to-back (<= 15 min) shifts in two different buildings
+  violation: 500_000, // a person kept in a place the rules do not allow (e.g. a health-room restriction)
+  acting: 100_000, // someone standing in outside their normal role
+  crossBuilding: 150_000, // a person running between two buildings with 15 minutes or less between exams (the biggest practical problem)
   capExcess: 50_000, // each point a peer group is above the configured workload spread cap
   spread: 3_000, // each point of workload spread (max - min) inside a peer group
   consecutive: 1_500, // two shifts in adjacent periods of one day
