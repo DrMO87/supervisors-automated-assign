@@ -10,6 +10,7 @@ import { SetupRequired } from '@/components/setup-required';
 import { batchAssign, allocateReserveStaff } from '@/lib/algorithms/auto-assignment';
 import { generateAssignmentReport, exportAssignmentsToExcel, parseAssignmentCSV, downloadFile } from '@/lib/utils/csv-helpers';
 import { FairnessReportModal } from '@/components/dashboard/fairness-report-modal';
+import { DrMoOptimization } from '@/components/assignments/dr-mo-optimization';
 
 import { useExamPeriod } from '@/lib/hooks/exam-period-context';
 
@@ -620,6 +621,11 @@ export default function AutoAssignPage() {
                     )}
                 </div>
             </div>
+
+            {/* Optional step after the standard assignment (super administrators, local version only) */}
+            {counts.exams > 0 && counts.staff > 0 && (
+                <DrMoOptimization weeks={availableWeeks} onApplied={() => loadData()} />
+            )}
 
             {/* Built-in Fairness & Parity Modal */}
             <FairnessReportModal

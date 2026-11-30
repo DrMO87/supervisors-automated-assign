@@ -8,6 +8,7 @@ import { logActivity } from '@/lib/utils/audit-logger';
 export const dynamic = 'force-dynamic';
 
 import { batchAssign, allocateReserveStaff, AutoAssignConfig, ReserveAssignment } from '@/lib/algorithms/auto-assignment';
+import { buildAssignRunSettings } from '@/lib/algorithms/assign-config';
 import { createSnapshot } from '@/lib/utils/snapshot-helpers';
 import { enrichStaffWithAllowedBuildings } from '@/lib/utils/staff-medical-buildings';
 import type {
@@ -89,11 +90,14 @@ const supabaseAuth = createRouteHandlerClient({ cookies });
 
     const activePeriod = activePeriodResult.data || activePeriodSettingResult.data?.setting_value || null;
 
-    // Check if current active period is Midterm (or requested scope is midterm)
-    const isMidtermOnly = assignmentScope === 'midterm' || activePeriod?.semester_type === 'Midterm' || activePeriod?.period_type === 'midterm';
-    const isFinalOnly = !isMidtermOnly && assignmentScope === 'final';
-    const isOralOnly = !isMidtermOnly && (assignmentScope === 'oral' || onlyOral);
-    const isReserveOnly = assignmentScope === 'reserve';
+    // Run settings (constraints, ratios, scope flags) are built by one shared helper so that the Dr. Mo Optimization step runs under exactly the same rules.
+    const { constraints, config, calendarRules, isMidtermOnly, isFinalOnly, isOralOnly, isReserveOnly } = buildAssignRunSettings({
+      body,
+      activePeriod,
+      savedConstraints: constraintsSettingResult.data?.setting_value,
+      savedRatios: ratiosSettingResult.data?.setting_value,
+      calendarRules: calendarRulesResult.data?.setting_value,
+    });
 
     if (staffResult.error) throw staffResult.error;
     if (periodFreeStaffResult.error) throw periodFreeStaffResult.error;
@@ -107,84 +111,6 @@ const supabaseAuth = createRouteHandlerClient({ cookies });
     const sessions: ExamSession[] = sessionsResult.data || [];
     const existingAssignments: Assignment[] = existingAssignmentsResult.data || [];
     const rooms: Room[] = roomsResult.data || [];
-
-    // ── Load settings from DB (fall back to safe defaults) ──────────────
-    const staffingRatios: StaffingRatiosConfig = ratiosSettingResult.data?.setting_value || {
-      ranges: [
-        { min: 1,  max: 9,    head_supervisors: 1, assistants: 0 },
-        { min: 10, max: 30,   head_supervisors: 1, assistants: 1 },
-        { min: 31, max: 50,   head_supervisors: 1, assistants: 2 },
-        { min: 51, max: 60,   head_supervisors: 1, assistants: 3 },
-        { min: 61, max: 9999, head_supervisors: 1, assistants: 4 },
-      ],
-    };
-
-    const savedConstraints: Partial<SchedulingConstraintsConfig> =
-      constraintsSettingResult.data?.setting_value || {};
-
-    const shouldIgnoreStaffDays = body.ignoreStaffAvailableDays !== undefined
-      ? Boolean(body.ignoreStaffAvailableDays)
-      : (activePeriod?.ignore_staff_working_days ?? savedConstraints.ignore_staff_working_days ?? false);
-
-    const effectiveMaxDaysPerWeek = body.maxDaysPerWeek !== undefined
-      ? Number(body.maxDaysPerWeek)
-      : (activePeriod?.custom_days_per_week ?? savedConstraints.custom_days_per_week ?? 5);
-
-    const effectiveAvailabilityPolicy: StaffAvailabilityPolicy =
-      body.availabilityPolicy ||
-      activePeriod?.availability_policy ||
-      (shouldIgnoreStaffDays ? 'cap_days_per_week' : (savedConstraints.availability_policy || 'respect_all_off_days'));
-
-    const effectiveEnforceStrictRoles = body.enforceStrictRoles !== undefined
-      ? Boolean(body.enforceStrictRoles)
-      : (savedConstraints.enforce_strict_roles ?? true);
-
-    const effectiveOralMode = body.oralExamAssignmentMode ||
-      activePeriod?.oral_exam_assignment_mode ||
-      savedConstraints.oral_exam_assignment_mode ||
-      'combined';
-
-    const constraints: SchedulingConstraintsConfig = {
-      allow_consecutive_shifts: savedConstraints.allow_consecutive_shifts ?? false,
-      consecutive_shifts_policy: body.consecutiveShiftsPolicy ||
-        savedConstraints.consecutive_shifts_policy ||
-        (savedConstraints.allow_consecutive_shifts ? 'allow' : 'avoid'),
-      max_hours_per_week_ft:    savedConstraints.max_hours_per_week_ft    ?? 16,
-      max_hours_per_week_pt:    savedConstraints.max_hours_per_week_pt    ?? 8,
-      max_hours_per_week_chemist: savedConstraints.max_hours_per_week_chemist ?? 20,
-      enforce_strict_roles:     effectiveEnforceStrictRoles,
-      max_rooms_per_lecturer:   savedConstraints.max_rooms_per_lecturer   ?? 3,
-      max_floors_per_supervisor: body.maxFloorsPerSupervisor !== undefined
-        ? Number(body.maxFloorsPerSupervisor)
-        : (savedConstraints.max_floors_per_supervisor ?? 2),
-      require_committees_supervisors: body.requireCommitteesSupervisors !== undefined
-        ? Boolean(body.requireCommitteesSupervisors)
-        : (savedConstraints.require_committees_supervisors !== false),
-      reserve_supervisors_target: body.reserveSupervisorsTarget !== undefined
-        ? Number(body.reserveSupervisorsTarget)
-        : (activePeriod?.reserve_supervisors_target ?? savedConstraints.reserve_supervisors_target ?? 3),
-      reserve_assistants_target: body.reserveAssistantsTarget !== undefined
-        ? Number(body.reserveAssistantsTarget)
-        : (activePeriod?.reserve_assistants_target ?? savedConstraints.reserve_assistants_target ?? 3),
-      reserve_deprioritize_chemists_p2: body.reserveDeprioritizeChemistsP2 !== undefined
-        ? Boolean(body.reserveDeprioritizeChemistsP2)
-        : (savedConstraints.reserve_deprioritize_chemists_p2 !== false),
-      oral_exam_assignment_mode: effectiveOralMode,
-      max_score_delta_from_average: body.maxPeerScoreSpread !== undefined
-        ? Number(body.maxPeerScoreSpread)
-        : (body.maxScoreDelta !== undefined
-          ? Number(body.maxScoreDelta)
-          : (savedConstraints.max_score_delta_from_average ?? 3)),
-      ignore_working_days_if_specific_dates: savedConstraints.ignore_working_days_if_specific_dates ?? true,
-      availability_policy:      effectiveAvailabilityPolicy,
-      ignore_staff_working_days: shouldIgnoreStaffDays,
-      custom_days_per_week:     effectiveMaxDaysPerWeek,
-      max_days_per_week_pt:     body.maxDaysPerWeekPT !== undefined
-        ? Number(body.maxDaysPerWeekPT)
-        : (savedConstraints.max_days_per_week_pt ?? 3),
-      max_daily_shifts:         body.maxDailyShifts !== undefined ? Number(body.maxDailyShifts) : (savedConstraints.max_daily_shifts ?? 2),
-      max_weekly_reserves:      body.maxWeeklyReserves !== undefined ? Number(body.maxWeeklyReserves) : (savedConstraints.max_weekly_reserves ?? 2),
-    };
 
     if (sessions.length === 0) {
       return NextResponse.json({
@@ -204,17 +130,6 @@ const supabaseAuth = createRouteHandlerClient({ cookies });
       });
     }
 
-    // ── Run the batch assignment algorithm ───────────────────────────────
-    const calendarRules = calendarRulesResult.data?.setting_value || [];
-    const config: AutoAssignConfig = {
-      ratios: staffingRatios,
-      constraints,
-      calendarRules,
-      availabilityPolicy: effectiveAvailabilityPolicy,
-      ignoreStaffAvailableDays: shouldIgnoreStaffDays,
-      maxDaysPerWeek: effectiveMaxDaysPerWeek,
-      isMidterm: isMidtermOnly,
-    };
 
     // Take snapshot before major assignment
     try {

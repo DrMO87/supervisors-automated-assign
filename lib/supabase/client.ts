@@ -1,5 +1,6 @@
 import { createClientComponentClient } from '@supabase/auth-helpers-nextjs';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
+import { paginatedFetch } from './paginated-fetch';
 
 // Fallback project credentials if env vars are momentarily unset in browser chunks
 export const DEFAULT_SUPABASE_URL = 'https://chauqwnfzjskbucoppwb.supabase.co';
@@ -57,6 +58,7 @@ if (!globalForSupabase.__supabaseInstance && isSupabaseConfigured()) {
     globalForSupabase.__supabaseInstance = createClientComponentClient({
       supabaseUrl: SUPABASE_URL,
       supabaseKey: SUPABASE_ANON_KEY,
+      options: { global: { fetch: paginatedFetch } },
     });
   } catch (err) {
     console.warn('createClientComponentClient failed, using createClient fallback:', err);
@@ -64,6 +66,7 @@ if (!globalForSupabase.__supabaseInstance && isSupabaseConfigured()) {
       SUPABASE_URL,
       SUPABASE_ANON_KEY,
       {
+        global: { fetch: paginatedFetch },
         auth: {
           persistSession: true,
           autoRefreshToken: true,
@@ -111,6 +114,7 @@ if (typeof window === 'undefined') {
       SUPABASE_URL,
       effectiveKey,
       {
+        global: { fetch: paginatedFetch },
         auth: {
           autoRefreshToken: false,
           persistSession: false

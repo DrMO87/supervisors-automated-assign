@@ -1532,17 +1532,17 @@ export function assignStaffToSession(
 // BATCH ASSIGNMENT (room-aware)
 // ─────────────────────────────────────────────────────────────────────────────
 
-export function batchAssign(
+/**
+ * Resolves which sessions and room-groups a batch run covers (oral/final/midterm scope).
+ * Shared by batchAssign and the Dr. Mo Optimization step so both work on exactly the same groups.
+ */
+export function resolveBatchScope(
   sessions: ExamSession[],
-  staff: Staff[],
-  existingAssignments: Assignment[],
   config: AutoAssignConfig,
-  rooms?: Room[],
-  periodFreeStaff: PeriodFreeStaff[] = [],
   onlyOral?: boolean,
   onlyFinal?: boolean,
   onlyMidterm?: boolean
-): { assignments: Assignment[]; violations: AssignmentConstraintViolation[] } {
+): { effectiveSessions: ExamSession[]; roomGroups: RoomSessionGroup[] } {
   let effectiveSessions = sessions;
   const oralMode = config.constraints?.oral_exam_assignment_mode || 'combined';
   if (onlyMidterm || oralMode === 'skip') {
@@ -1565,31 +1565,19 @@ export function batchAssign(
       return sample && !sample.exam_type?.toLowerCase().includes('oral');
     });
   }
+  return { effectiveSessions, roomGroups };
+}
 
-  // Step 2: Sort sessions — largest (by combined group students) first
-  const groupMap = new Map<string, RoomSessionGroup>();
-  for (const group of roomGroups) {
-    for (const sid of group.session_ids) {
-      groupMap.set(sid, group);
-    }
-  }
-
-  const sortedSessions = [...effectiveSessions].sort((a, b) => {
-    const ga = groupMap.get(a.id)?.total_students ?? a.student_count;
-    const gb = groupMap.get(b.id)?.total_students ?? b.student_count;
-    return gb - ga;
-  });
-
-  let currentAssignments = [...existingAssignments];
-  let currentStaff = staff.map((s) => ({
-    ...s,
-    specific_standard_off_dates: [...(s.specific_standard_off_dates || [])],
-    specific_off_dates: [...(s.specific_off_dates || [])]
-  }));
-  const allNewAssignments: Assignment[] = [];
-  const allViolations: AssignmentConstraintViolation[] = [];
-  const allExamDates = Array.from(new Set(effectiveSessions.map(s => s.exam_date)));
-
+/**
+ * Universal Working Day compensatory off-days. Mutates the (already copied) staff list.
+ * Extracted from batchAssign unchanged so the Dr. Mo Optimization step honours the same off-days.
+ */
+export function applyUniversalWorkingDayOffDates(
+  currentStaff: Staff[],
+  effectiveSessions: ExamSession[],
+  allExamDates: string[],
+  config: AutoAssignConfig
+): void {
   // --- PRE-PASS: UNIVERSAL WORKING DAY COMPENSATORY OFF-DAYS ---
   // (Skipped if ignoring staff working days or under flexible cap_days_per_week)
   const resolvedPrepassPolicy = resolveAvailabilityPolicy(config.constraints).policy;
@@ -1653,6 +1641,46 @@ export function batchAssign(
       }
     }
   }
+}
+
+export function batchAssign(
+  sessions: ExamSession[],
+  staff: Staff[],
+  existingAssignments: Assignment[],
+  config: AutoAssignConfig,
+  rooms?: Room[],
+  periodFreeStaff: PeriodFreeStaff[] = [],
+  onlyOral?: boolean,
+  onlyFinal?: boolean,
+  onlyMidterm?: boolean
+): { assignments: Assignment[]; violations: AssignmentConstraintViolation[] } {
+  const { effectiveSessions, roomGroups } = resolveBatchScope(sessions, config, onlyOral, onlyFinal, onlyMidterm);
+
+  // Step 2: Sort sessions — largest (by combined group students) first
+  const groupMap = new Map<string, RoomSessionGroup>();
+  for (const group of roomGroups) {
+    for (const sid of group.session_ids) {
+      groupMap.set(sid, group);
+    }
+  }
+
+  const sortedSessions = [...effectiveSessions].sort((a, b) => {
+    const ga = groupMap.get(a.id)?.total_students ?? a.student_count;
+    const gb = groupMap.get(b.id)?.total_students ?? b.student_count;
+    return gb - ga;
+  });
+
+  let currentAssignments = [...existingAssignments];
+  let currentStaff = staff.map((s) => ({
+    ...s,
+    specific_standard_off_dates: [...(s.specific_standard_off_dates || [])],
+    specific_off_dates: [...(s.specific_off_dates || [])]
+  }));
+  const allNewAssignments: Assignment[] = [];
+  const allViolations: AssignmentConstraintViolation[] = [];
+  const allExamDates = Array.from(new Set(effectiveSessions.map(s => s.exam_date)));
+
+  applyUniversalWorkingDayOffDates(currentStaff, effectiveSessions, allExamDates, config);
 
   // --- PRE-PASS: COMMITTEES SUPERVISOR ASSIGNMENTS ---
   const requireCommitteesSupervisors = config.constraints?.require_committees_supervisors !== false;

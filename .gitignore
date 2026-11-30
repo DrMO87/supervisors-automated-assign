@@ -40,3 +40,7 @@ scratch/
 # local logs and database dumps
 *.log
 db_out.txt
+
+# Dr. Mo Optimization engine: local Python environment
+optimizer/.venv/
+optimizer/__pycache__/
