@@ -14,6 +14,7 @@ import { enrichStaffWithAllowedBuildings } from '@/lib/utils/staff-medical-build
 import { useExamPeriod } from '@/lib/hooks/exam-period-context';
 import { buildLiveConfig } from '@/lib/optimizer/live-config';
 import { buildScheduleAnalytics, type WeekAnalytics } from '@/lib/analytics/schedule-analytics';
+import type { PeriodReport } from '@/lib/optimizer/period-report';
 
 // ── Look: an operations report, in the app's own colours (HUE navy), flat, ruled, numbers first ──────────────
 // One accent only: the shortage colour. Everything else is ink on paper. Variables adapt to Day/Night mode.
@@ -99,22 +100,31 @@ function Section({ title, aside, children }: { title: string; aside?: string; ch
   );
 }
 
-function Fig({ label, value, sub, bad }: { label: string; value: string | number; sub?: string; bad?: boolean }) {
+/** What opens when a number or bar is clicked: the records that were counted into it */
+interface Detail { title: string; note?: string; columns: string[]; rows: Array<Array<string | number>>; numeric?: number[] }
+
+function Fig({ label, value, sub, bad, onClick }: { label: string; value: string | number; sub?: string; bad?: boolean; onClick?: () => void }) {
+  const shown = typeof value === 'number' ? value.toLocaleString() : value;
   return (
     <div className="an-fig">
       <dt>{label}</dt>
-      <dd className={bad ? 'an-bad' : undefined}>{typeof value === 'number' ? value.toLocaleString() : value}{sub && <small>{sub}</small>}</dd>
+      <dd className={bad ? 'an-bad' : undefined}>
+        {onClick ? (
+          <button type="button" onClick={onClick} title="Show what is counted" style={{ all: 'unset', cursor: 'pointer', textDecoration: 'underline dotted', textUnderlineOffset: 4 }}>{shown}</button>
+        ) : shown}
+        {sub && <small>{sub}</small>}
+      </dd>
     </div>
   );
 }
 
 /** One row of the workload strip: the range of shifts, with the allowed band above the fewest */
-function RangeRow({ label, min, max, mean, axisMax, cap }: { label: string; min: number; max: number; mean: number; axisMax: number; cap: number }) {
+function RangeRow({ label, min, max, mean, axisMax, cap, onClick }: { label: string; min: number; max: number; mean: number; axisMax: number; cap: number; onClick?: () => void }) {
   const pct = (v: number) => `${(v / axisMax) * 100}%`;
   const allowedTo = Math.min(max, min + cap);
   const over = max > min + cap;
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '12rem 1fr 4.5rem', alignItems: 'center', gap: 12, padding: '7px 0', borderBottom: '1px solid var(--rule)', fontSize: 13 }}>
+    <div onClick={onClick} style={{ display: 'grid', gridTemplateColumns: '12rem 1fr 4.5rem', alignItems: 'center', gap: 12, padding: '7px 0', borderBottom: '1px solid var(--rule)', fontSize: 13, cursor: onClick ? 'pointer' : undefined }}>
       <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={label}>{label}</span>
       <div className="an-track" role="img" aria-label={`${label}: from ${min} to ${max} shifts, average ${mean}`}>
         <div style={{ position: 'absolute', left: pct(min), width: `calc(${pct(allowedTo)} - ${pct(min)})`, top: 0, bottom: 0, background: 'var(--need)' }} />
@@ -135,7 +145,7 @@ export default function AnalyticsPage() {
   const [employmentFilter, setEmploymentFilter] = useState<'All' | 'Full-time' | 'Part-time'>('All');
   const [weekFilter, setWeekFilter] = useState<string>('all');
   const [activeTab, setActiveTab] = useState<'pre' | 'post'>('post');
-  const [selectedDetail, setSelectedDetail] = useState<{ title: string; items: any[] } | null>(null);
+  const [selectedDetail, setSelectedDetail] = useState<Detail | null>(null);
   const [isExporting, setIsExporting] = useState(false);
 
   const handleExportPDF = async () => {
@@ -251,9 +261,9 @@ export default function AnalyticsPage() {
       .filter((p) => employmentFilter === 'All' || p.employment === employmentFilter);
     const cohortNames = [...new Set(people.map((p) => p.cohort))];
     const daysFor = (list: typeof people) => {
-      const dist = new Map<number, number>();
-      for (const p of list) dist.set(p.days, (dist.get(p.days) || 0) + 1);
-      return [...dist.entries()].map(([days, count]) => ({ days, count })).sort((a, b) => a.days - b.days);
+      const dist = new Map<number, typeof list>();
+      for (const p of list) dist.set(p.days, [...(dist.get(p.days) || []), p]);
+      return [...dist.entries()].map(([days, who]) => ({ days, count: who.length, who })).sort((a, b) => a.days - b.days);
     };
     const daysGroups = [
       { label: 'Normal full days', data: daysFor(people.filter((p) => !p.partial)) },
@@ -298,11 +308,45 @@ export default function AnalyticsPage() {
   const handleRoomClick = (payload: any) => {
     if (!payload || !raw) return;
     const roomIds = new Set(raw.rooms.filter((r) => r.room_name === payload.name).map((r) => r.id));
-    const items = raw.exams
+    const rows = raw.exams
       .filter((e) => roomIds.has(e.room_id) && selected.some((w) => w.periods.some((p) => p.date === e.exam_date.slice(0, 10))))
-      .map((e) => ({ subject: e.subject_name, date: e.exam_date, time: e.start_time, count: e.student_count }));
-    setSelectedDetail({ title: `Room usage: ${payload.name}`, items });
+      .map((e) => [e.subject_name, e.exam_date, e.start_time, e.student_count]);
+    setSelectedDetail({ title: `Room usage: ${payload.name}`, columns: ['Exam', 'Date', 'Time', 'Students'], rows, numeric: [3] });
   };
+
+  const periodRows = (list: PeriodReport[]) => list.map((p) => [
+    `${fmtDay(p.date)} · P${p.period}`, p.rooms, p.need.head + p.need.assist + p.need.cs, p.short.head + p.short.assist + p.short.cs,
+    `${p.short.head} / ${p.short.assist} / ${p.short.cs}`,
+  ]);
+  const showPeriods = (title: string, list: PeriodReport[], note?: string) =>
+    setSelectedDetail({ title, note: note ?? 'Short = Exam Supervisor / Invigilator / Committees.', columns: ['Period', 'Rooms', 'Places', 'Empty', 'Short'], rows: periodRows(list), numeric: [1, 2, 3] });
+  const showPeriod = (p?: PeriodReport) => {
+    if (!p) return;
+    const why = (l: Array<{ label: string; count: number }>) => l.map((x) => `${x.count} ${x.label}`).join('; ') || '–';
+    setSelectedDetail({
+      title: `${fmtDay(p.date)} · Period ${p.period}`,
+      note: `${plural(p.rooms, 'room')}, ${plural(p.reserves, 'reserve')}. Not usable: Exam Supervisor — ${why(p.headWhy)}. Invigilator — ${why(p.assistWhy)}. Committees — ${why(p.csWhy)}.`,
+      columns: ['', 'Exam Supervisor', 'Invigilator', 'Committees'],
+      rows: [
+        ['Places needed', p.need.head, p.need.assist, p.need.cs],
+        ['Still empty', p.short.head, p.short.assist, p.short.cs],
+        ['Available that day', p.poolDay.es + p.poolDay.both, p.poolDay.inv + p.poolDay.both, p.poolDay.cs],
+        ['Usable in this period', p.usable.es + p.usable.both, p.usable.inv + p.usable.both, p.usable.cs],
+      ],
+      numeric: [1, 2, 3],
+    });
+  };
+  const periodByLabel = (label: string) => view.periods.find((p) => `${fmtDay(p.date)} P${p.period}` === label);
+  const showPeople = (title: string, list: Array<{ name: string; role: string; employment: string; partialWhy: string; shifts: number; days: number; maxDays: number; week: string }>, note?: string) =>
+    setSelectedDetail({
+      title, note,
+      columns: ['Name', 'Role', 'Employment', 'Partial because', 'Shifts', 'Days', 'Week limit'],
+      rows: [...list].sort((a, b) => b.shifts - a.shifts || a.name.localeCompare(b.name))
+        .map((p) => [p.name, p.role, p.employment, p.partialWhy || '–', p.shifts, p.days, p.maxDays]),
+      numeric: [4, 5, 6],
+    });
+  const showTexts = (title: string, texts: string[]) =>
+    setSelectedDetail({ title, columns: ['Detail'], rows: texts.map((t) => [t]) });
 
   if (isLoading) return (
     <div className="flex bg-surface-100 min-h-screen">
@@ -398,12 +442,13 @@ export default function AnalyticsPage() {
               </div>
 
               <dl className="an-figs">
-                <Fig label="Places filled" value={filled} sub={`of ${view.needTotal.toLocaleString()} (${filledPct}%)`} bad={view.shortTotal > 0} />
-                <Fig label="Empty places" value={view.shortTotal} sub={view.shortTotal === 0 ? 'none' : `${view.short.head} Exam Supervisor, ${view.short.assist} Invigilator, ${view.short.cs} Committees`} bad={view.shortTotal > 0} />
-                <Fig label="Rule issues" value={view.hard} sub={view.hard === 0 ? 'no hard rule broken' : 'days off, room limits, double booking'} bad={view.hard > 0} />
-                <Fig label="Staff running" value={view.running.people} sub={view.running.moves === 0 ? 'nobody between buildings' : `${plural(view.running.moves, 'move')} between buildings`} bad={view.running.people > 0} />
+                <Fig label="Places filled" value={filled} sub={`of ${view.needTotal.toLocaleString()} (${filledPct}%)`} bad={view.shortTotal > 0} onClick={() => showPeriods('Places by period', view.periods)} />
+                <Fig label="Empty places" value={view.shortTotal} sub={view.shortTotal === 0 ? 'none' : `${view.short.head} Exam Supervisor, ${view.short.assist} Invigilator, ${view.short.cs} Committees`} bad={view.shortTotal > 0} onClick={() => showPeriods('Periods with empty places', view.defects)} />
+                <Fig label="Rule issues" value={view.hard} sub={view.hard === 0 ? 'no hard rule broken' : 'days off, room limits, double booking'} bad={view.hard > 0} onClick={view.hard > 0 ? () => showTexts('Rule issues', selected.flatMap((w) => w.metrics.examples.hard)) : undefined} />
+                <Fig label="Staff running" value={view.running.people} sub={view.running.moves === 0 ? 'nobody between buildings' : `${plural(view.running.moves, 'move')} between buildings`} bad={view.running.people > 0} onClick={view.running.people > 0 ? () => showTexts('Moves between buildings', selected.flatMap((w) => w.metrics.examples.crossBuilding)) : undefined} />
                 <Fig label="Outside their role" value={view.acting} sub={view.acting === 0 ? 'everyone in their own role' : 'never allowed'} bad={view.acting > 0} />
-                <Fig label="Workload gap" value={view.worstGap} sub={view.worstGap > cap ? `largest in a peer group, over the cap of ${cap}` : `largest in a peer group, cap ${cap}`} bad={view.worstGap > cap} />
+                <Fig label="Workload gap" value={view.worstGap} sub={view.worstGap > cap ? `largest in a peer group, over the cap of ${cap}` : `largest in a peer group, cap ${cap}`} bad={view.worstGap > cap}
+                  onClick={() => setSelectedDetail({ title: 'Workload gap by peer group', columns: ['Week', 'Peer group', 'People', 'Fewest', 'Most', 'Gap'], rows: view.cohortRows.map((c) => [fmtDay(c.week), c.cohort, c.count, c.min, c.max, c.spread]), numeric: [2, 3, 4, 5] })} />
               </dl>
 
               <Section title="Where places are empty" aside={view.defects.length ? `${plural(view.defects.length, 'period')}` : undefined}>
@@ -428,7 +473,7 @@ export default function AnalyticsPage() {
                           const why = p.short.head > 0 ? p.headWhy[0] : p.short.assist > 0 ? p.assistWhy[0] : p.csWhy[0];
                           const usableNow = (p.short.head > 0 ? p.usable.es + p.usable.both : 0) + (p.short.assist > 0 ? p.usable.inv + p.usable.both : 0) + (p.short.cs > 0 ? p.usable.cs : 0);
                           return (
-                            <tr key={`${p.date}-${p.period}`}>
+                            <tr key={`${p.date}-${p.period}`} onClick={() => showPeriod(p)} title="Show the details of this period" style={{ cursor: 'pointer' }}>
                               <td style={{ whiteSpace: 'nowrap' }}>{fmtDay(p.date)} · P{p.period}</td>
                               <td className={`num ${p.short.head > 0 ? 'an-short' : ''}`}>{p.short.head || '–'}</td>
                               <td className={`num ${p.short.assist > 0 ? 'an-short' : ''}`}>{p.short.assist || '–'}</td>
@@ -464,7 +509,7 @@ export default function AnalyticsPage() {
                       </thead>
                       <tbody>
                         {view.cohortRows.map((c, i) => (
-                          <tr key={i}>
+                          <tr key={i} onClick={() => showPeople(`${c.cohort} · week of ${fmtDay(c.week)}`, view.people.filter((p) => p.cohort === c.cohort && p.week === c.week))} title="Show these people" style={{ cursor: 'pointer' }}>
                             {selected.length > 1 && <td style={{ whiteSpace: 'nowrap' }}>{fmtDay(c.week)}</td>}
                             <td>{c.cohort}</td>
                             <td className="num">{c.count}</td>
@@ -481,7 +526,7 @@ export default function AnalyticsPage() {
                   <figure style={{ margin: 0 }}>
                     <figcaption className="an-cap" style={{ marginTop: 0, marginBottom: 6 }}>Range of shifts. The dark part is the gap allowed by the cap, the hatched part is beyond it, the vertical tick is the average.</figcaption>
                     {view.cohortRows.map((c, i) => (
-                      <RangeRow key={i} label={selected.length > 1 ? `${c.cohort} · ${fmtDay(c.week)}` : c.cohort} min={c.min} max={c.max} mean={c.mean} axisMax={view.axisMax} cap={cap} />
+                      <RangeRow key={i} onClick={() => showPeople(`${c.cohort} · week of ${fmtDay(c.week)}`, view.people.filter((p) => p.cohort === c.cohort && p.week === c.week))} label={selected.length > 1 ? `${c.cohort} · ${fmtDay(c.week)}` : c.cohort} min={c.min} max={c.max} mean={c.mean} axisMax={view.axisMax} cap={cap} />
                     ))}
                   </figure>
                 </div>
@@ -514,7 +559,7 @@ export default function AnalyticsPage() {
                       <div key={g.label} style={{ marginBottom: 18 }}>
                         <p className="an-cap" style={{ margin: '0 0 4px' }}>{g.label}</p>
                         {g.data.map((d) => (
-                          <div key={d.days} style={{ display: 'grid', gridTemplateColumns: '5.5rem 1fr 3rem', alignItems: 'center', gap: 12, padding: '4px 0', fontSize: 13 }}>
+                          <div key={d.days} onClick={() => showPeople(`${plural(d.days, 'day')} on campus · ${g.label.split(' (')[0]}`, d.who)} title="Show these people" style={{ display: 'grid', gridTemplateColumns: '5.5rem 1fr 3rem', alignItems: 'center', gap: 12, padding: '4px 0', fontSize: 13, cursor: 'pointer' }}>
                             <span>{plural(d.days, 'day')}</span>
                             <div className="an-track" role="img" aria-label={`${d.count} people worked ${d.days} days`}><div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${(d.count / max) * 100}%`, background: 'var(--need)' }} /></div>
                             <span style={{ textAlign: 'right' }}><strong>{d.count}</strong></span>
@@ -551,13 +596,21 @@ export default function AnalyticsPage() {
               </div>
 
               <dl className="an-figs">
-                <Fig label="Exam sessions" value={view.sessions} sub={`${plural(view.days, 'exam day')}`} />
-                <Fig label="Rooms × periods" value={view.roomSlots} sub="rooms to staff" />
-                <Fig label="Exam Supervisor places" value={view.need.head} sub="one per written room" />
-                <Fig label="Invigilator places" value={view.need.assist} sub="from the staffing ratios" />
-                <Fig label="Committees blocks" value={view.need.cs} sub="blocks of rooms" />
+                <Fig label="Exam sessions" value={view.sessions} sub={`${plural(view.days, 'exam day')}`}
+                  onClick={() => setSelectedDetail({
+                    title: 'Exam sessions', columns: ['Exam', 'Date', 'Time', 'Students'], numeric: [3],
+                    rows: raw.exams.filter((e) => e.exam_date && selected.some((w) => w.periods.some((p) => p.date === e.exam_date.slice(0, 10)))).map((e) => [e.subject_name, e.exam_date, e.start_time, e.student_count]),
+                  })} />
+                <Fig label="Rooms × periods" value={view.roomSlots} sub="rooms to staff" onClick={() => showPeriods('Rooms by period', view.periods)} />
+                <Fig label="Exam Supervisor places" value={view.need.head} sub="one per written room" onClick={() => setSelectedDetail({ title: 'Exam Supervisor places by period', columns: ['Period', 'Needed', 'Available', 'Short'], numeric: [1, 2, 3], rows: view.capacity.map((c: any) => [c.label, c.needHead, c.availHead, Math.max(0, c.needHead - c.availHead)]) })} />
+                <Fig label="Invigilator places" value={view.need.assist} sub="from the staffing ratios" onClick={() => setSelectedDetail({ title: 'Invigilator places by period', columns: ['Period', 'Needed', 'Available', 'Short'], numeric: [1, 2, 3], rows: view.capacity.map((c: any) => [c.label, c.needAssist, c.availAssist, Math.max(0, c.needAssist - c.availAssist)]) })} />
+                <Fig label="Committees blocks" value={view.need.cs} sub="blocks of rooms" onClick={() => setSelectedDetail({ title: 'Committees blocks by period', columns: ['Period', 'Needed', 'Available', 'Short'], numeric: [1, 2, 3], rows: view.capacity.map((c: any) => [c.label, c.needCs, c.availCs, Math.max(0, c.needCs - c.availCs)]) })} />
                 <Fig label="People available" value={view.staffByRole.es + view.staffByRole.inv + view.staffByRole.both + view.staffByRole.cs}
-                  sub={`${view.staffByRole.es} Exam Sup., ${view.staffByRole.inv} Invig., ${view.staffByRole.both} both, ${view.staffByRole.cs} Comm.`} />
+                  sub={`${view.staffByRole.es} Exam Sup., ${view.staffByRole.inv} Invig., ${view.staffByRole.both} both, ${view.staffByRole.cs} Comm.`}
+                  onClick={() => setSelectedDetail({
+                    title: 'People available', columns: ['Name', 'Role', 'Employment', 'Partial because'],
+                    rows: [...new Map(view.people.map((p) => [p.id, p])).values()].sort((a, b) => a.name.localeCompare(b.name)).map((p) => [p.name, p.role, p.employment, p.partialWhy || '–']),
+                  })} />
               </dl>
 
               {view.noteBefore.length > 0 && (
@@ -578,7 +631,8 @@ export default function AnalyticsPage() {
                     <div tabIndex={0} role="region" aria-label={`${cfg.title} by period`} className="an-scroll overflow-x-auto">
                       <div style={{ height: 230, minWidth: Math.max(480, view.capacity.length * 34) }}>
                         <ResponsiveContainer width="100%" height="100%">
-                          <BarChart data={view.capacity} barGap={1} barCategoryGap="18%" margin={{ top: 6, right: 4, left: -18, bottom: 0 }}>
+                          <BarChart data={view.capacity} barGap={1} barCategoryGap="18%" margin={{ top: 6, right: 4, left: -18, bottom: 0 }} style={{ cursor: 'pointer' }}
+                            onClick={(v: any) => v?.activeLabel && showPeriod(periodByLabel(v.activeLabel))}>
                             <ShortageDefs />
                             <CartesianGrid vertical={false} stroke="var(--rule)" />
                             <XAxis dataKey="label" tick={AXIS} axisLine={{ stroke: 'var(--rule)' }} tickLine={false} interval={0} angle={-45} textAnchor="end" height={46} />
@@ -651,7 +705,8 @@ export default function AnalyticsPage() {
                 <Section title="Rooms per period">
                   <div style={{ height: 250 }}>
                     <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={view.density} barCategoryGap="22%" margin={{ top: 6, right: 4, left: -18, bottom: 0 }}>
+                      <BarChart data={view.density} barCategoryGap="22%" margin={{ top: 6, right: 4, left: -18, bottom: 0 }} style={{ cursor: 'pointer' }}
+                        onClick={(v: any) => v?.activeLabel && showPeriods(`Rooms on ${fmtDay(v.activeLabel)}`, view.periods.filter((p) => p.date === v.activeLabel))}>
                         <CartesianGrid vertical={false} stroke="var(--rule)" />
                         <XAxis dataKey="date" tickFormatter={fmtDay} tick={AXIS} axisLine={{ stroke: 'var(--rule)' }} tickLine={false} />
                         <YAxis tick={AXIS} axisLine={false} tickLine={false} />
@@ -703,14 +758,18 @@ export default function AnalyticsPage() {
               <button onClick={() => setSelectedDetail(null)} aria-label="Close" className="p-1.5 rounded text-gray-600 hover:bg-gray-100 cursor-pointer"><X className="w-4 h-4" /></button>
             </div>
             <div className="flex-1 overflow-y-auto an-scroll px-5 py-2">
-              {selectedDetail.items.length === 0 ? (
+              {selectedDetail.note && <p className="an-cap" style={{ marginTop: 4 }}>{selectedDetail.note}</p>}
+              {selectedDetail.rows.length === 0 ? (
                 <p className="an-cap">No records found.</p>
               ) : (
                 <table className="an-table">
-                  <thead><tr><th>Exam</th><th>Date</th><th>Time</th><th className="num">Students</th></tr></thead>
-                  <tbody>{selectedDetail.items.map((item, idx) => <tr key={idx}><td>{item.subject}</td><td>{item.date}</td><td>{item.time}</td><td className="num">{item.count}</td></tr>)}</tbody>
+                  <thead><tr>{selectedDetail.columns.map((c, i) => <th key={i} className={selectedDetail.numeric?.includes(i) ? 'num' : undefined}>{c}</th>)}</tr></thead>
+                  <tbody>{selectedDetail.rows.map((row, idx) => (
+                    <tr key={idx}>{row.map((cell, i) => <td key={i} className={selectedDetail.numeric?.includes(i) ? 'num' : undefined}>{cell}</td>)}</tr>
+                  ))}</tbody>
                 </table>
               )}
+              <p className="an-cap">{plural(selectedDetail.rows.length, 'row')}</p>
             </div>
             <div className="px-5 py-3 border-t border-gray-200 flex justify-end">
               <button onClick={() => setSelectedDetail(null)} className="px-4 py-1.5 rounded-md border border-gray-300 text-sm font-medium text-gray-800 hover:bg-gray-50 cursor-pointer">Close</button>
