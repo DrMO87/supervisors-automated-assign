@@ -270,9 +270,20 @@ export default function AnalyticsPage() {
       { label: 'Partial attendance (part-time, off days, specific off dates, overload)', data: daysFor(people.filter((p) => p.partial)) },
     ].filter((g) => g.data.length > 0);
     const overDays = people.filter((p) => p.days > p.maxDays).length;
+    // one row per person: shifts are added up over the selected weeks (people has one row per person per week)
+    const totals = new Map<string, { id: string; name: string; cohort: string; shifts: number }>();
+    for (const p of people) {
+      const t = totals.get(p.id) || { id: p.id, name: p.name, cohort: p.cohort, shifts: 0 };
+      t.shifts += p.shifts;
+      totals.set(p.id, t);
+    }
     const loadLists = cohortNames.map((name) => {
-      const list = people.filter((p) => p.cohort === name).sort((a, b) => b.shifts - a.shifts || a.name.localeCompare(b.name));
-      return { name, most: list.slice(0, 5), least: [...list].reverse().slice(0, 5) };
+      const list = [...totals.values()].filter((p) => p.cohort === name).sort((a, b) => b.shifts - a.shifts || a.name.localeCompare(b.name));
+      const most = list.slice(0, 5);
+      const shown = new Set(most.map((p) => p.id));
+      // fewest first, and nobody who is already listed under the most
+      const least = [...list].reverse().filter((p) => !shown.has(p.id)).slice(0, 5);
+      return { name, most, least };
     });
     const axisMax = Math.max(4, ...cohortRows.map((c) => c.max)) + 1;
 
