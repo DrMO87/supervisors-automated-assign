@@ -6,6 +6,7 @@ import {
   Search, Shield, Check, FileSpreadsheet, Sparkles, Filter, ChevronRight
 } from 'lucide-react';
 import type { Staff, Assignment, ExamSession, PeriodFreeStaff } from '@/types/database.types';
+import { fairnessGroupOf, PARTIAL_SUFFIX } from '@/lib/utils/staff-standing';
 
 export interface CohortStats {
   cohortName: string;
@@ -123,7 +124,7 @@ export function FairnessReportModal({
     // 3. Group by cohort
     const cohortGroups = new Map<string, typeof staff>();
     for (const s of staff) {
-      const cohort = s.job_title || s.supervision_role || 'General';
+      const cohort = fairnessGroupOf(s);
       if (!cohortGroups.has(cohort)) cohortGroups.set(cohort, []);
       cohortGroups.get(cohort)!.push(s);
     }
@@ -144,7 +145,7 @@ export function FairnessReportModal({
 
     // 5. Build detailed staff records
     const records: StaffFairnessRecord[] = staff.map(s => {
-      const cohort = s.job_title || s.supervision_role || 'General';
+      const cohort = fairnessGroupOf(s);
       const roomDuties = staffRoomPeriods.get(s.id)?.size || 0;
       const reserveDuties = staffReserves.get(s.id) || 0;
       const totalScore = roomDuties + (reserveDuties * 0.25);
@@ -186,7 +187,8 @@ export function FairnessReportModal({
 
     // 6. Build cohort summary metrics
     const summaries: CohortStats[] = [];
-    const targetCohorts = ['Chemist', 'Teaching Assistant', 'Demonstrator', 'Lecturer'];
+    const baseCohorts = ['Chemist', 'Teaching Assistant', 'Demonstrator', 'Lecturer'];
+    const targetCohorts = [...baseCohorts, ...baseCohorts.map(c => c + PARTIAL_SUFFIX)];
 
     // Include standard cohorts first, then any custom ones
     const allCohortNames = Array.from(new Set([...targetCohorts, ...cohortGroups.keys()]));

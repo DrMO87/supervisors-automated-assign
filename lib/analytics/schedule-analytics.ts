@@ -5,6 +5,7 @@ import { evaluateTimetable } from '@/lib/optimizer/evaluate';
 import { buildEvalModel } from '@/lib/optimizer/model-builder';
 import { buildPeriodReports, roleGroupOf, type PeopleCount, type PeriodReport, type PlainAssignment } from '@/lib/optimizer/period-report';
 import type { TimetableMetrics } from '@/lib/optimizer/types';
+import { isRegularStaff, partialReasons } from '@/lib/utils/staff-standing';
 
 // The numbers behind the Analytics page. They come from the SAME measurements as the schedule screen and the
 // Dr. Mo Optimization report (period reports and the timetable evaluation), so every screen tells the same story.
@@ -16,6 +17,9 @@ export interface PersonLoad {
   cohort: string;
   role: string;
   employment: string;
+  /** not on a normal full week: part-time, off days, specific off dates or overload */
+  partial: boolean;
+  partialWhy: string;
   /** distinct periods worked (the engine's workload score for room duties) */
   shifts: number;
   days: number;
@@ -102,6 +106,8 @@ export function buildScheduleAnalytics(input: {
         cohort: cohortOf(s),
         role: s.supervision_role,
         employment: s.employment_status,
+        partial: !isRegularStaff(s),
+        partialWhy: partialReasons(s).join(', '),
         shifts: slotsOf.get(s.id)?.size || 0,
         days: datesOf.get(s.id)?.size || 0,
         maxDays: maxDaysPerWeek(s, config),

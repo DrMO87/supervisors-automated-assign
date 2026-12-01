@@ -10,6 +10,7 @@ import {
   type AutoAssignConfig,
 } from '@/lib/algorithms/auto-assignment';
 import type { PositionRole } from './types';
+import { fairnessGroupOf } from '@/lib/utils/staff-standing';
 
 // The shared picture of one run: the slots (date + period), the room groups to staff and the staff list as the
 // standard engine sees it. Both the model builder and the evaluator read from it, so they can never disagree.
@@ -237,7 +238,7 @@ export function isStaticallyAvailable(ctx: OptContext, st: Staff, g: GroupInfo):
 }
 
 /** Peer group of a person, as the engine's fairness report counts it */
-export const cohortOf = (st: Staff) => st.job_title || st.supervision_role || 'General';
+export const cohortOf = (st: Staff) => fairnessGroupOf(st);
 
 /** most distinct days per academic week the engine lets this person work */
 export function maxDaysPerWeek(st: Staff, config: AutoAssignConfig): number {

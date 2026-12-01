@@ -250,9 +250,15 @@ export default function AnalyticsPage() {
     const people = selected.flatMap((w) => w.people.map((p) => ({ ...p, week: w.weekStart })))
       .filter((p) => employmentFilter === 'All' || p.employment === employmentFilter);
     const cohortNames = [...new Set(people.map((p) => p.cohort))];
-    const daysDist = new Map<number, number>();
-    for (const p of people) daysDist.set(p.days, (daysDist.get(p.days) || 0) + 1);
-    const daysData = [...daysDist.entries()].map(([days, count]) => ({ days, count })).sort((a, b) => a.days - b.days);
+    const daysFor = (list: typeof people) => {
+      const dist = new Map<number, number>();
+      for (const p of list) dist.set(p.days, (dist.get(p.days) || 0) + 1);
+      return [...dist.entries()].map(([days, count]) => ({ days, count })).sort((a, b) => a.days - b.days);
+    };
+    const daysGroups = [
+      { label: 'Normal full days', data: daysFor(people.filter((p) => !p.partial)) },
+      { label: 'Partial attendance (part-time, off days, specific off dates, overload)', data: daysFor(people.filter((p) => p.partial)) },
+    ].filter((g) => g.data.length > 0);
     const overDays = people.filter((p) => p.days > p.maxDays).length;
     const loadLists = cohortNames.map((name) => {
       const list = people.filter((p) => p.cohort === name).sort((a, b) => b.shifts - a.shifts || a.name.localeCompare(b.name));
@@ -279,7 +285,7 @@ export default function AnalyticsPage() {
 
     return {
       periods, need, short, needTotal, shortTotal, capacity, density, maxP, pressure, squeezed, roomUsage, cohortRows, people, cohortNames,
-      daysData, overDays, loadLists, axisMax, defects, worstGap, noteBefore, noteAfter,
+      daysGroups, overDays, loadLists, axisMax, defects, worstGap, noteBefore, noteAfter,
       sessions: sum((w) => w.sessions), roomSlots: sum((w) => w.roomSlots), days: sum((w) => w.days),
       staffByRole: selected[0]?.staffByRole || { es: 0, inv: 0, both: 0, cs: 0 },
       hard: sumM((w) => w.metrics.hardViolations),
@@ -502,13 +508,18 @@ export default function AnalyticsPage() {
 
               <Section title="Days on campus" aside={view.overDays > 0 ? `${plural(view.overDays, 'person-week')} above the weekly limit` : 'nobody above the weekly limit'}>
                 <div style={{ maxWidth: 560 }}>
-                  {view.daysData.map((d) => {
-                    const max = Math.max(...view.daysData.map((x) => x.count));
+                  {view.daysGroups.map((g) => {
+                    const max = Math.max(...g.data.map((x) => x.count));
                     return (
-                      <div key={d.days} style={{ display: 'grid', gridTemplateColumns: '5.5rem 1fr 3rem', alignItems: 'center', gap: 12, padding: '4px 0', fontSize: 13 }}>
-                        <span>{plural(d.days, 'day')}</span>
-                        <div className="an-track" role="img" aria-label={`${d.count} people worked ${d.days} days`}><div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${(d.count / max) * 100}%`, background: 'var(--need)' }} /></div>
-                        <span style={{ textAlign: 'right' }}><strong>{d.count}</strong></span>
+                      <div key={g.label} style={{ marginBottom: 18 }}>
+                        <p className="an-cap" style={{ margin: '0 0 4px' }}>{g.label}</p>
+                        {g.data.map((d) => (
+                          <div key={d.days} style={{ display: 'grid', gridTemplateColumns: '5.5rem 1fr 3rem', alignItems: 'center', gap: 12, padding: '4px 0', fontSize: 13 }}>
+                            <span>{plural(d.days, 'day')}</span>
+                            <div className="an-track" role="img" aria-label={`${d.count} people worked ${d.days} days`}><div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${(d.count / max) * 100}%`, background: 'var(--need)' }} /></div>
+                            <span style={{ textAlign: 'right' }}><strong>{d.count}</strong></span>
+                          </div>
+                        ))}
                       </div>
                     );
                   })}

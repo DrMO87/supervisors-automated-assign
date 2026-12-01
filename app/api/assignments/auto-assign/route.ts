@@ -22,6 +22,7 @@ import type {
   StaffAvailabilityPolicy,
 } from '@/types/database.types';
 import { getPeriodFromTime } from '@/types/database.types';
+import { fairnessGroupOf } from '@/lib/utils/staff-standing';
 
 export async function POST(request: NextRequest) {
   try {
@@ -343,7 +344,7 @@ const supabaseAuth = createRouteHandlerClient({ cookies });
       const roomScore = staffRoomScoreMap.get(s.id)?.size || 0;
       const resCount = reserveAssignments.filter(r => r.staff_id === s.id).length;
       const totalScore = roomScore + (resCount * 0.25);
-      const cohort = s.job_title || s.supervision_role || 'General';
+      const cohort = fairnessGroupOf(s);
       const isActive = s.availability_status === 'Available' && (s.working_days?.length || 0) > 0;
       return {
         id: s.id,
